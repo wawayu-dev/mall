@@ -1,0 +1,230 @@
+CREATE DATABASE IF NOT EXISTS mall DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+USE mall;
+
+SET NAMES utf8mb4;
+SET FOREIGN_KEY_CHECKS = 0;
+
+-- ----------------------------
+-- 1. 买家会员系统 (UMS)
+-- ----------------------------
+
+-- 会员等级表
+DROP TABLE IF EXISTS `ums_member_level`;
+CREATE TABLE `ums_member_level` (
+  `id` bigint(20) NOT NULL AUTO_INCREMENT,
+  `name` varchar(100) NOT NULL COMMENT '等级名称（银米、金米、白金米、钻石米、至尊钻石米）',
+  `discount` decimal(10,2) DEFAULT '1.00' COMMENT '折扣',
+  `default_status` int(1) DEFAULT '0' COMMENT '是否为默认等级：0->不是；1->是',
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='会员等级表';
+
+-- 会员表
+DROP TABLE IF EXISTS `ums_member`;
+CREATE TABLE `ums_member` (
+  `id` bigint(20) NOT NULL AUTO_INCREMENT,
+  `level_id` bigint(20) DEFAULT NULL COMMENT '会员等级ID',
+  `username` varchar(64) DEFAULT NULL COMMENT '用户名',
+  `password` varchar(64) DEFAULT NULL COMMENT '密码',
+  `nickname` varchar(64) DEFAULT NULL COMMENT '昵称',
+  `phone` varchar(64) DEFAULT NULL COMMENT '手机号码',
+  `email` varchar(64) DEFAULT NULL COMMENT '邮箱',
+  `avatar` varchar(500) DEFAULT NULL COMMENT '头像',
+  `balance` decimal(10,2) DEFAULT '0.00' COMMENT '账户余额',
+  `integration` int(11) DEFAULT '0' COMMENT '积分',
+  `history_integration` int(11) DEFAULT '0' COMMENT '历史获取积分',
+  `status` int(1) DEFAULT '1' COMMENT '帐号启用状态:0->禁用；1->启用',
+  `create_time` datetime DEFAULT CURRENT_TIMESTAMP COMMENT '注册时间',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `idx_username` (`username`),
+  UNIQUE KEY `idx_phone` (`phone`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='会员表';
+
+-- 会员收货地址表
+DROP TABLE IF EXISTS `ums_member_address`;
+CREATE TABLE `ums_member_address` (
+  `id` bigint(20) NOT NULL AUTO_INCREMENT,
+  `member_id` bigint(20) NOT NULL COMMENT '会员ID',
+  `receiver_name` varchar(100) NOT NULL COMMENT '收货人名称',
+  `phone` varchar(64) NOT NULL COMMENT '收货人电话',
+  `province` varchar(100) DEFAULT NULL COMMENT '省/直辖市',
+  `city` varchar(100) DEFAULT NULL COMMENT '市',
+  `region` varchar(100) DEFAULT NULL COMMENT '区',
+  `detail_address` varchar(255) DEFAULT NULL COMMENT '详细地址(街道)',
+  `default_status` int(1) DEFAULT '0' COMMENT '是否默认：0->否；1->是',
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='会员收货地址表';
+
+-- 会员浏览记录表
+DROP TABLE IF EXISTS `ums_member_history`;
+CREATE TABLE `ums_member_history` (
+  `id` bigint(20) NOT NULL AUTO_INCREMENT,
+  `member_id` bigint(20) NOT NULL COMMENT '会员ID',
+  `product_id` bigint(20) NOT NULL COMMENT '商品ID',
+  `create_time` datetime DEFAULT CURRENT_TIMESTAMP COMMENT '浏览时间',
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='会员浏览记录表';
+
+-- 礼品卡表
+DROP TABLE IF EXISTS `ums_gift_card`;
+CREATE TABLE `ums_gift_card` (
+  `id` bigint(20) NOT NULL AUTO_INCREMENT,
+  `card_no` varchar(64) NOT NULL COMMENT '礼品卡号',
+  `password` varchar(64) NOT NULL COMMENT '礼品卡密码',
+  `balance` decimal(10,2) DEFAULT '0.00' COMMENT '余额',
+  `member_id` bigint(20) DEFAULT NULL COMMENT '绑定会员ID',
+  `bind_time` datetime DEFAULT NULL COMMENT '绑定时间',
+  `status` int(1) DEFAULT '0' COMMENT '状态：0->未绑定；1->已绑定；2->已过期',
+  `create_time` datetime DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `idx_card_no` (`card_no`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='礼品卡表';
+
+-- 第三方店铺表
+DROP TABLE IF EXISTS `ums_third_party_shop`;
+CREATE TABLE `ums_third_party_shop` (
+  `id` bigint(20) NOT NULL AUTO_INCREMENT,
+  `member_id` bigint(20) NOT NULL COMMENT '所属会员ID',
+  `name` varchar(100) NOT NULL COMMENT '店铺名称',
+  `description` varchar(500) DEFAULT NULL COMMENT '店铺描述',
+  `status` int(1) DEFAULT '1' COMMENT '状态：0->关闭；1->正常',
+  `create_time` datetime DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='第三方个人店铺表';
+
+-- ----------------------------
+-- 2. 商品模块 (PMS)
+-- ----------------------------
+
+-- 商品分类表
+DROP TABLE IF EXISTS `pms_product_category`;
+CREATE TABLE `pms_product_category` (
+  `id` bigint(20) NOT NULL AUTO_INCREMENT,
+  `parent_id` bigint(20) DEFAULT '0' COMMENT '上级分类的编号：0表示一级分类',
+  `name` varchar(64) NOT NULL COMMENT '名称',
+  `level` int(1) DEFAULT '0' COMMENT '分类级别：0->1级；1->2级',
+  `sort` int(11) DEFAULT '0' COMMENT '排序',
+  `icon` varchar(255) DEFAULT NULL COMMENT '图标',
+  `show_status` int(1) DEFAULT '1' COMMENT '显示状态：0->不显示；1->显示',
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='商品分类表';
+
+-- 商品表
+DROP TABLE IF EXISTS `pms_product`;
+CREATE TABLE `pms_product` (
+  `id` bigint(20) NOT NULL AUTO_INCREMENT,
+  `category_id` bigint(20) NOT NULL COMMENT '分类ID',
+  `shop_id` bigint(20) DEFAULT NULL COMMENT '店铺ID（空为平台自营）',
+  `name` varchar(200) NOT NULL COMMENT '商品名称',
+  `pic` varchar(500) DEFAULT NULL COMMENT '商品主图',
+  `product_sn` varchar(64) NOT NULL COMMENT '货号',
+  `price` decimal(10,2) NOT NULL COMMENT '售价',
+  `original_price` decimal(10,2) DEFAULT NULL COMMENT '原价',
+  `stock` int(11) DEFAULT '0' COMMENT '库存',
+  `sale` int(11) DEFAULT '0' COMMENT '销量',
+  `publish_status` int(1) DEFAULT '1' COMMENT '上架状态：0->下架；1->上架',
+  `new_status` int(1) DEFAULT '0' COMMENT '新品状态:0->不是新品；1->新品',
+  `recommand_status` int(1) DEFAULT '0' COMMENT '推荐状态；0->不推荐；1->推荐',
+  `description` text COMMENT '商品描述',
+  `create_time` datetime DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `update_time` datetime DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='商品信息表';
+
+-- ----------------------------
+-- 3. 促销活动模块 (SMS)
+-- ----------------------------
+
+-- 优惠券表
+DROP TABLE IF EXISTS `sms_coupon`;
+CREATE TABLE `sms_coupon` (
+  `id` bigint(20) NOT NULL AUTO_INCREMENT,
+  `name` varchar(100) DEFAULT NULL COMMENT '优惠卷名称',
+  `type` int(1) DEFAULT '0' COMMENT '优惠卷类型；0->全场赠券；1->会员赠券；2->购物赠券；3->注册赠券',
+  `amount` decimal(10,2) DEFAULT NULL COMMENT '金额',
+  `min_point` decimal(10,2) DEFAULT NULL COMMENT '使用门槛；0表示无门槛',
+  `start_time` datetime DEFAULT NULL COMMENT '可以使用的开始时间',
+  `end_time` datetime DEFAULT NULL COMMENT '可以使用的结束时间',
+  `count` int(11) DEFAULT '0' COMMENT '发行数量',
+  `receive_count` int(11) DEFAULT '0' COMMENT '已领取数量',
+  `create_time` datetime DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='优惠卷表';
+
+-- 优惠券领取历史表
+DROP TABLE IF EXISTS `sms_coupon_history`;
+CREATE TABLE `sms_coupon_history` (
+  `id` bigint(20) NOT NULL AUTO_INCREMENT,
+  `coupon_id` bigint(20) NOT NULL COMMENT '优惠券ID',
+  `member_id` bigint(20) NOT NULL COMMENT '会员ID',
+  `use_status` int(1) DEFAULT '0' COMMENT '使用状态：0->未使用；1->已使用；2->已过期',
+  `use_time` datetime DEFAULT NULL COMMENT '使用时间',
+  `order_id` bigint(20) DEFAULT NULL COMMENT '订单ID',
+  `create_time` datetime DEFAULT CURRENT_TIMESTAMP COMMENT '领取时间',
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='优惠券使用、领取历史表';
+
+-- ----------------------------
+-- 4. 订单模块 (OMS)
+-- ----------------------------
+
+-- 订单表
+DROP TABLE IF EXISTS `oms_order`;
+CREATE TABLE `oms_order` (
+  `id` bigint(20) NOT NULL AUTO_INCREMENT,
+  `member_id` bigint(20) NOT NULL COMMENT '会员ID',
+  `coupon_id` bigint(20) DEFAULT NULL COMMENT '使用的优惠券ID',
+  `order_sn` varchar(64) NOT NULL COMMENT '订单编号',
+  `total_amount` decimal(10,2) DEFAULT NULL COMMENT '订单总金额',
+  `pay_amount` decimal(10,2) DEFAULT NULL COMMENT '应付金额（实际支付金额）',
+  `freight_amount` decimal(10,2) DEFAULT NULL COMMENT '运费金额',
+  `pay_type` int(1) DEFAULT '0' COMMENT '支付方式：0->未支付；1->支付宝；2->微信；3->余额；4->礼品卡；5->货到付款',
+  `status` int(1) DEFAULT '0' COMMENT '订单状态：0->待付款；1->待发货；2->待收货；3->已完成；4->已取消',
+  `delivery_company` varchar(64) DEFAULT NULL COMMENT '物流公司(配送方式)',
+  `delivery_sn` varchar(64) DEFAULT NULL COMMENT '物流单号',
+  `receiver_name` varchar(100) NOT NULL COMMENT '收货人姓名',
+  `receiver_phone` varchar(32) NOT NULL COMMENT '收货人电话',
+  `receiver_province` varchar(32) DEFAULT NULL COMMENT '省份/直辖市',
+  `receiver_city` varchar(32) DEFAULT NULL COMMENT '城市',
+  `receiver_region` varchar(32) DEFAULT NULL COMMENT '区',
+  `receiver_detail_address` varchar(200) DEFAULT NULL COMMENT '详细地址',
+  `note` varchar(500) DEFAULT NULL COMMENT '订单备注',
+  `create_time` datetime DEFAULT CURRENT_TIMESTAMP COMMENT '提交时间',
+  `payment_time` datetime DEFAULT NULL COMMENT '支付时间',
+  `delivery_time` datetime DEFAULT NULL COMMENT '发货时间',
+  `receive_time` datetime DEFAULT NULL COMMENT '确认收货时间',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `idx_order_sn` (`order_sn`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='订单表';
+
+-- 订单商品明细表
+DROP TABLE IF EXISTS `oms_order_item`;
+CREATE TABLE `oms_order_item` (
+  `id` bigint(20) NOT NULL AUTO_INCREMENT,
+  `order_id` bigint(20) NOT NULL COMMENT '订单ID',
+  `order_sn` varchar(64) NOT NULL COMMENT '订单编号',
+  `product_id` bigint(20) NOT NULL COMMENT '商品ID',
+  `product_pic` varchar(500) DEFAULT NULL COMMENT '商品图片',
+  `product_name` varchar(200) DEFAULT NULL COMMENT '商品名称',
+  `product_price` decimal(10,2) DEFAULT NULL COMMENT '销售价格',
+  `product_quantity` int(11) DEFAULT NULL COMMENT '购买数量',
+  `real_amount` decimal(10,2) DEFAULT NULL COMMENT '该商品经过优惠后的真实金额',
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='订单中所包含的商品';
+
+-- ----------------------------
+-- 5. 小游戏与其它模块
+-- ----------------------------
+
+-- 小游戏抽奖记录表
+DROP TABLE IF EXISTS `sms_game_record`;
+CREATE TABLE `sms_game_record` (
+  `id` bigint(20) NOT NULL AUTO_INCREMENT,
+  `member_id` bigint(20) NOT NULL COMMENT '会员ID',
+  `game_type` int(1) DEFAULT '0' COMMENT '游戏类型：1->摇一摇；2->刮刮卡；3->砸金蛋',
+  `prize_type` int(1) DEFAULT '0' COMMENT '奖品类型：0->未中奖；1->全场包邮；2->全场折扣',
+  `prize_name` varchar(100) DEFAULT NULL COMMENT '奖品名称',
+  `create_time` datetime DEFAULT CURRENT_TIMESTAMP COMMENT '参与时间',
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='小游戏抽奖记录表';
+
+SET FOREIGN_KEY_CHECKS = 1;

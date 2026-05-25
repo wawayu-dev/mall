@@ -36,8 +36,8 @@ build/
 .DS_Store
 
 ### Docker Volumes & Dev Ops ###
-docs/dev-ops/mysql/data/
-docs/dev-ops/redis/data/
-docs/dev-ops/kafka/data/
+docs/mall_server/mysql/data/
+docs/mall_server/redis/data/
+docs/mall_server/kafka/data/
 logs/
 *.log
