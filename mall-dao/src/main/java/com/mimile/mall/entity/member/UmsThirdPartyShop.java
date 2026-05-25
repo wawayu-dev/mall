@@ -11,5 +11,6 @@ public class UmsThirdPartyShop {
     private String name;
     private String description;
     private Integer status;
+    private Integer type; // 0->个人版, 1->商家版
     private LocalDateTime createTime;
 }

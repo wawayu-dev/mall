@@ -483,8 +483,63 @@
   - `amount`: `20.00`
 - **响应说明**: 从指定的礼品卡中扣除对应金额，并更新余额。
 
+---
 
+## 2.1 商品分类 (PmsProductCategoryController)
 
+### 2.1.1 获取商品分类树形结构
+- **所属 Controller**: `PmsProductCategoryController`
+- **请求方式**: `GET`
+- **请求 URL**: `http://localhost:8080/productCategory/treeList`
+- **请求参数**: 无
+- **响应说明**: 返回多级嵌套的商品分类列表。
 
+---
 
+## 2.2-2.7 商品列表与搜索 (PmsProductController)
 
+### 2.2.1 综合搜索与排序
+- **所属 Controller**: `PmsProductController`
+- **请求方式**: `GET`
+- **请求 URL**: `http://localhost:8080/product/search`
+- **请求参数 (Params)**:
+  - `keyword`: `手机` (可选)
+  - `categoryId`: `1` (可选)
+  - `sort`: `0` (可选，0->默认, 1->新品, 2->销量, 3->价格升序, 4->价格降序)
+  - `pageNum`: `1` (可选)
+  - `pageSize`: `10` (可选)
+- **响应说明**: 返回分页后的商品列表。
+
+### 2.2.2 获取最新商品
+- **所属 Controller**: `PmsProductController`
+- **请求方式**: `GET`
+- **请求 URL**: `http://localhost:8080/product/new`
+- **请求参数 (Params)**:
+  - `pageNum`: `1` (可选)
+  - `pageSize`: `10` (可选)
+- **响应说明**: 返回最新上架商品列表。
+
+### 2.2.3 获取特卖商品
+- **所属 Controller**: `PmsProductController`
+- **请求方式**: `GET`
+- **请求 URL**: `http://localhost:8080/product/promotion`
+- **请求参数 (Params)**:
+  - `pageNum`: `1` (可选)
+  - `pageSize`: `10` (可选)
+- **响应说明**: 返回特卖(推荐)商品列表。
+
+### 2.2.4 获取热卖商品
+- **所属 Controller**: `PmsProductController`
+- **请求方式**: `GET`
+- **请求 URL**: `http://localhost:8080/product/hot`
+- **请求参数 (Params)**:
+  - `pageNum`: `1` (可选)
+  - `pageSize`: `10` (可选)
+- **响应说明**: 返回按销量倒序的热卖商品列表。
+
+### 2.2.5 获取商品详情
+- **所属 Controller**: `PmsProductController`
+- **请求方式**: `GET`
+- **请求 URL**: `http://localhost:8080/product/detail/{id}`
+- **请求参数**: `id` 为商品 ID (在 URL 中)
+- **响应说明**: 返回指定 ID 的商品详细信息。
