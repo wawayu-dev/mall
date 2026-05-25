@@ -1,0 +1,490 @@
+# API 接口测试指南 (Postman / Apifox)
+
+本文档旨在记录当前已完成模块的 API 测试路径及测试所需的 JSON 实例数据。
+在您启动 Spring Boot 服务（`MallApplication`，默认运行在 `localhost:8080`）后，可以使用此文档作为参考来发起 HTTP 请求进行接口验证。
+
+## 1.1 会员注册/登录 (UmsMemberController)
+
+### 1.1.1 会员注册
+- **所属 Controller**: `UmsMemberController`
+- **请求方式**: `POST`
+- **请求 URL**: `http://localhost:8080/member/register`
+- **请求格式**: `application/json`
+- **请求体 (Body) 实例数据**:
+```json
+{
+  "username": "testuser_001",
+  "password": "my_secure_password",
+  "nickname": "测试小明",
+  "phone": "13800138000",
+  "email": "xiaoming@example.com",
+  "avatar": "https://example.com/avatar/default.png",
+  "createTime": "2024-05-25 10:00:00"
+}
+```
+
+### 1.1.2 会员登录
+- **所属 Controller**: `UmsMemberController`
+- **请求方式**: `POST`
+- **请求 URL**: `http://localhost:8080/member/login`
+- **请求格式**: `x-www-form-urlencoded` 或 `form-data`
+- **参数 (Params) 实例数据**:
+  - `username`: `testuser_001` (支持用户名、手机号或邮箱)
+  - `password`: `my_secure_password`
+- **响应说明**: 成功后会返回真实的 JWT Token（如 `eyJhbG...`），请保存该 Token 用于后续需要鉴权的接口。
+
+### 1.1.3 匿名购买(快捷注册)
+- **所属 Controller**: `UmsMemberController`
+- **请求方式**: `POST`
+- **请求 URL**: `http://localhost:8080/member/register/anonymous`
+- **请求格式**: `x-www-form-urlencoded` 或 `form-data`
+- **参数 (Params) 实例数据**:
+  - `phone`: `13800138000`
+- **响应说明**: 用于没有账号的用户在购买时自动注册。自动以手机号作为账号并生成8位随机密码，返回的 JSON 数据中 `data.password` 即为初始明文密码，需提示用户妥善保存。
+
+---
+
+## 1.2 会员信息管理 (UmsMemberController)
+
+> **⚠️ 注意：** 以下接口需要在请求头中携带登录时获取到的 JWT Token。
+> **Header 配置**: `Authorization` : `Bearer {你的JWT_TOKEN}`
+
+### 1.2.1 获取当前会员信息
+- **所属 Controller**: `UmsMemberController`
+- **请求方式**: `GET`
+- **请求 URL**: `http://localhost:8080/member/info`
+- **请求参数**: 无 (仅需请求头带 Token)
+
+### 1.2.2 修改会员信息
+- **所属 Controller**: `UmsMemberController`
+- **请求方式**: `PUT`
+- **请求 URL**: `http://localhost:8080/member/update`
+- **请求格式**: `application/json`
+- **请求体 (Body) 实例数据**:
+```json
+{
+  "id": 1, 
+  "nickname": "修改后的新昵称",
+  "phone": "13999999999",
+  "password": "new_secure_password" 
+}
+```
+*(注：如果不需要修改密码，`password` 字段不传或传空即可)*
+
+### 1.2.3 上传头像 (Mock)
+- **所属 Controller**: `UmsMemberController`
+- **请求方式**: `POST`
+- **请求 URL**: `http://localhost:8080/member/avatar`
+- **请求参数**: 目前为 Mock 接口，暂不需要真实传参，可直接调用查看返回的 Mock URL。
+
+---
+
+## 1.3 会员等级体系 (UmsMemberLevelController)
+
+### 1.3.1 获取所有会员等级列表
+- **所属 Controller**: `UmsMemberLevelController`
+- **请求方式**: `GET`
+- **请求 URL**: `http://localhost:8080/member/level/list`
+- **请求参数**: 无
+
+### 1.3.2 获取默认会员等级
+- **所属 Controller**: `UmsMemberLevelController`
+- **请求方式**: `GET`
+- **请求 URL**: `http://localhost:8080/member/level/default`
+- **请求参数**: 无
+
+### 1.3.3 根据成长值计算当前等级
+- **所属 Controller**: `UmsMemberLevelController`
+- **请求方式**: `GET`
+- **请求 URL**: `http://localhost:8080/member/level/calculate`
+- **请求参数**: 
+  - `growthPoint`: `1500` (URL 参数，例如: `?growthPoint=1500`)
+- **响应说明**: 返回达到该成长值门槛的对应 `UmsMemberLevel` 对象。
+
+---
+
+## 1.4 会员财务 (UmsMemberFinanceController)
+
+> **⚠️ 注意：** 以下接口需要在请求头中携带登录时获取到的 JWT Token。
+> **Header 配置**: `Authorization` : `Bearer {你的JWT_TOKEN}`
+
+### 1.4.1 获取当前会员财务概览(余额和积分)
+- **所属 Controller**: `UmsMemberFinanceController`
+- **请求方式**: `GET`
+- **请求 URL**: `http://localhost:8080/member/finance/summary`
+- **请求参数**: 无
+
+### 1.4.2 获取当前会员余额变动记录
+- **所属 Controller**: `UmsMemberFinanceController`
+- **请求方式**: `GET`
+- **请求 URL**: `http://localhost:8080/member/finance/balance/history`
+- **请求参数**: 无
+- **响应说明**: 返回会员余额消费/充值的历史记录列表，按时间倒序。
+
+### 1.4.3 获取当前会员积分变动记录
+- **所属 Controller**: `UmsMemberFinanceController`
+- **请求方式**: `GET`
+- **请求 URL**: `http://localhost:8080/member/finance/integration/history`
+- **请求参数**: 无
+- **响应说明**: 返回会员积分增加/扣减的历史记录列表，按时间倒序。
+
+---
+
+## 1.6 优惠券管理 (SmsCouponController)
+
+> **⚠️ 注意：** 以下接口需要在请求头中携带登录时获取到的 JWT Token。
+> **Header 配置**: `Authorization` : `Bearer {你的JWT_TOKEN}`
+
+### 1.6.1 领取指定优惠券
+- **所属 Controller**: `SmsCouponController`
+- **请求方式**: `POST`
+- **请求 URL**: `http://localhost:8080/member/coupon/add/1`
+- **请求参数**: 
+  - `couponId`: `1` (在 URL 路径中传递)
+- **响应说明**: 如果满足条件（库存充足、在可领取时间内、未超过每人限领张数），则领取成功并在历史记录中生成领取信息。
+
+### 1.6.2 获取会员优惠券历史列表
+- **所属 Controller**: `SmsCouponController`
+- **请求方式**: `GET`
+- **请求 URL**: `http://localhost:8080/member/coupon/list`
+- **请求参数**: 
+  - `useStatus`: `0` (可选参数：0->未使用；1->已使用；2->已过期)
+- **响应说明**: 返回当前登录用户的优惠券列表。
+
+---
+
+## 1.7 收货地址管理 (UmsMemberAddressController)
+
+> **⚠️ 注意：** 以下接口需要在请求头中携带登录时获取到的 JWT Token。
+> **Header 配置**: `Authorization` : `Bearer {你的JWT_TOKEN}`
+
+### 1.7.1 添加收货地址
+- **所属 Controller**: `UmsMemberAddressController`
+- **请求方式**: `POST`
+- **请求 URL**: `http://localhost:8080/member/address/add`
+- **请求格式**: `application/json`
+- **请求体 (Body) 实例数据**:
+```json
+{
+  "receiverName": "张三",
+  "phone": "13800138000",
+  "province": "广东省",
+  "city": "深圳市",
+  "region": "南山区",
+  "detailAddress": "科技园某某大厦1楼",
+  "defaultStatus": 1
+}
+```
+- **响应说明**: 如果 `defaultStatus` 传 `1`，系统会自动将该用户的其他地址改为非默认。
+
+### 1.7.2 获取收货地址列表
+- **所属 Controller**: `UmsMemberAddressController`
+- **请求方式**: `GET`
+- **请求 URL**: `http://localhost:8080/member/address/list`
+- **请求参数**: 无
+- **响应说明**: 返回该会员所有的收货地址，默认地址会排在第一位。
+
+### 1.7.3 获取地址详情
+- **所属 Controller**: `UmsMemberAddressController`
+- **请求方式**: `GET`
+- **请求 URL**: `http://localhost:8080/member/address/{id}`
+- **请求参数**: `id` 为地址 ID
+
+### 1.7.4 修改收货地址
+- **所属 Controller**: `UmsMemberAddressController`
+- **请求方式**: `PUT`
+- **请求 URL**: `http://localhost:8080/member/address/update/{id}`
+- **请求格式**: `application/json`
+- **请求体 (Body)**: 同添加收货地址，需包含全部字段。
+
+### 1.7.5 删除收货地址
+- **所属 Controller**: `UmsMemberAddressController`
+- **请求方式**: `DELETE`
+- **请求 URL**: `http://localhost:8080/member/address/delete/{id}`
+- **请求参数**: `id` 为地址 ID
+
+---
+
+## 1.8 浏览记录 (UmsMemberHistoryController)
+
+> **⚠️ 注意：** 以下接口需要在请求头中携带登录时获取到的 JWT Token。
+> **Header 配置**: `Authorization` : `Bearer {你的JWT_TOKEN}`
+
+### 1.8.1 添加浏览记录
+- **所属 Controller**: `UmsMemberHistoryController`
+- **请求方式**: `POST`
+- **请求 URL**: `http://localhost:8080/member/history/add`
+- **请求格式**: `application/json`
+- **请求体 (Body) 实例数据**:
+```json
+{
+  "productId": 1001,
+  "productName": "小米手机14 Pro",
+  "productPic": "https://example.com/pic.jpg",
+  "productSubTitle": "徕卡光学，骁龙8Gen3",
+  "productPrice": 4999.00
+}
+```
+- **响应说明**: 如果已经浏览过该商品，会自动更新浏览时间；此外，系统会自动清理，确保每个用户最多只保留最新的 100 条浏览记录。
+
+### 1.8.2 获取浏览记录列表
+- **所属 Controller**: `UmsMemberHistoryController`
+- **请求方式**: `GET`
+- **请求 URL**: `http://localhost:8080/member/history/list`
+- **请求参数 (Params)**:
+  - `pageNum`: `1` (可选，默认 1)
+  - `pageSize`: `10` (可选，默认 10)
+- **响应说明**: 分页返回浏览记录列表，按时间倒序排列。
+
+### 1.8.3 删除指定浏览记录
+- **所属 Controller**: `UmsMemberHistoryController`
+- **请求方式**: `DELETE`
+- **请求 URL**: `http://localhost:8080/member/history/delete`
+- **请求参数 (Params)**:
+  - `ids`: `1,2,3` (支持批量删除，逗号分隔的 ID 列表)
+
+### 1.8.4 清空浏览记录
+- **所属 Controller**: `UmsMemberHistoryController`
+- **请求方式**: `DELETE`
+- **请求 URL**: `http://localhost:8080/member/history/clear`
+- **请求参数**: 无
+- **响应说明**: 一键清空当前登录用户的所有浏览记录。
+
+---
+
+## 1.9 订单记录 (OmsOrderController)
+
+> **⚠️ 注意：** 以下接口需要在请求头中携带登录时获取到的 JWT Token。
+> **Header 配置**: `Authorization` : `Bearer {你的JWT_TOKEN}`
+
+### 1.9.1 获取订单列表 (支持按状态过滤)
+- **所属 Controller**: `OmsOrderController`
+- **请求方式**: `GET`
+- **请求 URL**: `http://localhost:8080/order/list`
+- **请求参数 (Params)**:
+  - `status`: `-1` (可选，-1: 全部, 0: 待付款, 1: 待发货, 2: 已发货, 3: 已完成, 4: 已关闭)
+  - `pageNum`: `1` (可选，默认 1)
+  - `pageSize`: `10` (可选，默认 10)
+- **响应说明**: 分页返回订单列表，并且每个订单中包含了 `orderItemList` (订单所包含的商品项)。
+
+### 1.9.2 获取订单详情
+- **所属 Controller**: `OmsOrderController`
+- **请求方式**: `GET`
+- **请求 URL**: `http://localhost:8080/order/detail/{orderId}`
+- **请求参数**: `orderId` 为订单 ID (在 URL 中)
+- **响应说明**: 返回订单的所有详细信息及包含的商品项。
+
+### 1.9.3 取消订单
+- **所属 Controller**: `OmsOrderController`
+- **请求方式**: `PUT`
+- **请求 URL**: `http://localhost:8080/order/cancel/{orderId}`
+- **请求参数**: `orderId` 为订单 ID (在 URL 中)
+- **响应说明**: 仅当订单处于“待付款”状态时允许取消，取消后状态变为“已关闭”(4)。
+
+### 1.9.4 删除订单
+- **所属 Controller**: `OmsOrderController`
+- **请求方式**: `DELETE`
+- **请求 URL**: `http://localhost:8080/order/delete/{orderId}`
+- **请求参数**: `orderId` 为订单 ID (在 URL 中)
+- **响应说明**: 仅允许删除“已完成”或“已关闭”状态的订单记录。
+
+---
+
+## 1.10 订单物流 (OmsOrderController)
+
+> **⚠️ 注意：** 以下接口需要在请求头中携带登录时获取到的 JWT Token。
+> **Header 配置**: `Authorization` : `Bearer {你的JWT_TOKEN}`
+
+### 1.10.1 确认收货
+- **所属 Controller**: `OmsOrderController`
+- **请求方式**: `POST`
+- **请求 URL**: `http://localhost:8080/order/confirmReceive/{orderId}`
+- **请求参数**: `orderId` 为订单 ID (在 URL 中)
+- **响应说明**: 仅允许对状态为 `2` (已发货) 的订单执行，执行后订单状态变为 `3` (已完成)，并自动记录 `receiveTime`。
+
+### 1.10.2 查询订单物流
+- **所属 Controller**: `OmsOrderController`
+- **请求方式**: `GET`
+- **请求 URL**: `http://localhost:8080/order/logistics/{orderId}`
+- **请求参数**: `orderId` 为订单 ID (在 URL 中)
+- **响应说明**: 仅允许查询状态为 `2` 或 `3` 的订单。当前返回 Mock 形式的物流公司名称、物流单号及带有时间戳的流转节点列表。
+
+---
+
+## 1.11 评论与晒单 (PmsCommentController)
+
+> **⚠️ 注意：** 以下接口需要在请求头中携带登录时获取到的 JWT Token（除了获取评论列表外）。
+> **Header 配置**: `Authorization` : `Bearer {你的JWT_TOKEN}`
+
+### 1.11.1 添加商品评价 (并获取赠送积分)
+- **所属 Controller**: `PmsCommentController`
+- **请求方式**: `POST`
+- **请求 URL**: `http://localhost:8080/product/comment/add`
+- **请求格式**: `application/json`
+- **请求体 (Body) 实例数据**:
+```json
+{
+  "productId": 1001,
+  "orderId": 2001,
+  "star": 5,
+  "content": "非常好的商品！手机拍照很清晰，运行非常流畅！",
+  "pics": "https://example.com/pic1.jpg,https://example.com/pic2.jpg"
+}
+```
+- **响应说明**: 评价成功后，系统会自动为用户发放 50 积分，并在积分历史中记录。
+
+### 1.11.2 获取某商品的评价列表
+- **所属 Controller**: `PmsCommentController`
+- **请求方式**: `GET`
+- **请求 URL**: `http://localhost:8080/product/comment/list/{productId}`
+- **请求参数**: 
+  - `productId`: `1001` (在 URL 中)
+  - `pageNum`: `1` (可选)
+  - `pageSize`: `10` (可选)
+- **响应说明**: 分页返回该商品的所有用户评论及图片。
+
+### 1.11.3 上传晒单图片 (Mock)
+- **所属 Controller**: `PmsCommentController`
+- **请求方式**: `POST`
+- **请求 URL**: `http://localhost:8080/product/comment/uploadPic`
+- **请求格式**: `multipart/form-data`
+- **请求参数 (Body)**:
+  - `file`: 选择本地的一张图片文件
+- **响应说明**: 模拟返回图片上传到 OSS 后的 URL 链接。
+
+---
+
+## 1.12 站内信 (UmsMessageController)
+
+> **⚠️ 注意：** 以下接口需要在请求头中携带登录时获取到的 JWT Token。
+> **Header 配置**: `Authorization` : `Bearer {你的JWT_TOKEN}`
+
+### 1.12.1 获取站内信列表
+- **所属 Controller**: `UmsMessageController`
+- **请求方式**: `GET`
+- **请求 URL**: `http://localhost:8080/member/message/list`
+- **请求参数 (Params)**:
+  - `readStatus`: `0` (可选参数：0->未读；1->已读。不传则查询全部)
+  - `pageNum`: `1` (可选)
+  - `pageSize`: `10` (可选)
+- **响应说明**: 分页返回当前用户的站内信列表，按创建时间倒序。
+
+### 1.12.2 将站内信标记为已读
+- **所属 Controller**: `UmsMessageController`
+- **请求方式**: `PUT`
+- **请求 URL**: `http://localhost:8080/member/message/read/{messageId}`
+- **请求参数**: 
+  - `messageId`: 站内信 ID (在 URL 路径中传递)
+- **响应说明**: 成功后站内信状态变更为已读。
+
+### 1.12.3 删除站内信
+- **所属 Controller**: `UmsMessageController`
+- **请求方式**: `DELETE`
+- **请求 URL**: `http://localhost:8080/member/message/delete/{messageId}`
+- **请求参数**: 
+  - `messageId`: 站内信 ID (在 URL 路径中传递)
+- **响应说明**: 成功删除对应的站内信记录。
+
+### 1.12.4 测试用：系统发送站内信
+- **所属 Controller**: `UmsMessageController`
+- **请求方式**: `POST`
+- **请求 URL**: `http://localhost:8080/member/message/send`
+- **请求格式**: `application/json`
+- **请求体 (Body) 实例数据**:
+```json
+{
+  "memberId": 1,
+  "title": "降价通知",
+  "content": "您关注的商品【小米手机14 Pro】已降价至 4899 元！",
+  "type": 1
+}
+```
+- **响应说明**: 用于快速模拟系统给某用户发送站内信。`type` 可选值：0->系统通知 1->降价通知 2->订单状态。
+
+---
+
+## 1.13 第三方个人店铺 (UmsThirdPartyShopController)
+
+> **⚠️ 注意：** 以下接口需要在请求头中携带登录时获取到的 JWT Token。
+> **Header 配置**: `Authorization` : `Bearer {你的JWT_TOKEN}`
+
+### 1.13.1 开通个人店铺
+- **所属 Controller**: `UmsThirdPartyShopController`
+- **请求方式**: `POST`
+- **请求 URL**: `http://localhost:8080/member/shop/open`
+- **请求格式**: `application/json`
+- **请求体 (Body) 实例数据**:
+```json
+{
+  "name": "我的专属小店",
+  "description": "专卖二手闲置电子产品"
+}
+```
+- **响应说明**: 成功后自动关联当前用户，状态默认为正常营业。
+
+### 1.13.2 获取当前用户的店铺信息
+- **所属 Controller**: `UmsThirdPartyShopController`
+- **请求方式**: `GET`
+- **请求 URL**: `http://localhost:8080/member/shop/info`
+- **响应说明**: 返回当前用户开通的店铺信息。
+
+### 1.13.3 店铺添加商品
+- **所属 Controller**: `UmsThirdPartyShopController`
+- **请求方式**: `POST`
+- **请求 URL**: `http://localhost:8080/member/shop/product/add`
+- **请求格式**: `application/json`
+- **请求体 (Body) 实例数据**:
+```json
+{
+  "name": "二手 iPhone 13",
+  "price": 2999.00,
+  "stock": 1,
+  "description": "9成新，电池健康度90%"
+}
+```
+- **响应说明**: 将商品关联到当前用户的店铺，并默认上架。
+
+### 1.13.4 查看店铺分成(模拟)
+- **所属 Controller**: `UmsThirdPartyShopController`
+- **请求方式**: `GET`
+- **请求 URL**: `http://localhost:8080/member/shop/revenue`
+- **响应说明**: 模拟计算返回店铺的分成收入。
+
+---
+
+## 1.14 礼品卡管理 (UmsGiftCardController)
+
+> **⚠️ 注意：** 以下接口需要在请求头中携带登录时获取到的 JWT Token。
+> **Header 配置**: `Authorization` : `Bearer {你的JWT_TOKEN}`
+
+### 1.14.1 绑定礼品卡
+- **所属 Controller**: `UmsGiftCardController`
+- **请求方式**: `POST`
+- **请求 URL**: `http://localhost:8080/member/giftCard/bind`
+- **请求格式**: `x-www-form-urlencoded` 或 `form-data`
+- **请求参数 (Params)**:
+  - `cardNumber`: `123456789` (需数据库中存在该卡)
+  - `password`: `abc`
+- **响应说明**: 校验成功后，礼品卡绑定到当前用户。
+
+### 1.14.2 获取当前用户的礼品卡列表
+- **所属 Controller**: `UmsGiftCardController`
+- **请求方式**: `GET`
+- **请求 URL**: `http://localhost:8080/member/giftCard/list`
+- **响应说明**: 返回当前用户已绑定的所有礼品卡及其余额。
+
+### 1.14.3 礼品卡抵扣(模拟)
+- **所属 Controller**: `UmsGiftCardController`
+- **请求方式**: `POST`
+- **请求 URL**: `http://localhost:8080/member/giftCard/deduct`
+- **请求格式**: `x-www-form-urlencoded` 或 `form-data`
+- **请求参数 (Params)**:
+  - `cardNumber`: `123456789`
+  - `amount`: `20.00`
+- **响应说明**: 从指定的礼品卡中扣除对应金额，并更新余额。
+
+
+
+
+
+

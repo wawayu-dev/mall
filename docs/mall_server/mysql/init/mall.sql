@@ -13,8 +13,18 @@ DROP TABLE IF EXISTS `ums_member_level`;
 CREATE TABLE `ums_member_level` (
   `id` bigint(20) NOT NULL AUTO_INCREMENT,
   `name` varchar(100) NOT NULL COMMENT '等级名称（银米、金米、白金米、钻石米、至尊钻石米）',
+  `growth_point` int(11) DEFAULT '0' COMMENT '所需成长值',
   `discount` decimal(10,2) DEFAULT '1.00' COMMENT '折扣',
   `default_status` int(1) DEFAULT '0' COMMENT '是否为默认等级：0->不是；1->是',
+  `free_freight_point` decimal(10,2) DEFAULT NULL COMMENT '免运费标准',
+  `comment_growth_point` int(11) DEFAULT NULL COMMENT '每次评价获取的成长值',
+  `priviledge_free_freight` int(1) DEFAULT '0' COMMENT '是否有免邮特权',
+  `priviledge_sign_in` int(1) DEFAULT '0' COMMENT '是否有签到特权',
+  `priviledge_comment` int(1) DEFAULT '0' COMMENT '是否有评论获奖励特权',
+  `priviledge_promotion` int(1) DEFAULT '0' COMMENT '是否有专享活动特权',
+  `priviledge_member_price` int(1) DEFAULT '0' COMMENT '是否有会员价格特权',
+  `priviledge_birthday` int(1) DEFAULT '0' COMMENT '是否有生日特权',
+  `note` varchar(200) DEFAULT NULL COMMENT '备注',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='会员等级表';
 
@@ -60,9 +70,54 @@ CREATE TABLE `ums_member_history` (
   `id` bigint(20) NOT NULL AUTO_INCREMENT,
   `member_id` bigint(20) NOT NULL COMMENT '会员ID',
   `product_id` bigint(20) NOT NULL COMMENT '商品ID',
+  `member_nickname` varchar(64) DEFAULT NULL COMMENT '会员昵称',
+  `member_icon` varchar(500) DEFAULT NULL COMMENT '会员头像',
+  `product_name` varchar(100) DEFAULT NULL COMMENT '商品名称',
+  `product_pic` varchar(1000) DEFAULT NULL COMMENT '商品主图',
+  `product_sub_title` varchar(255) DEFAULT NULL COMMENT '商品副标题',
+  `product_price` decimal(10,2) DEFAULT NULL COMMENT '商品价格',
   `create_time` datetime DEFAULT CURRENT_TIMESTAMP COMMENT '浏览时间',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='会员浏览记录表';
+
+-- 会员积分变化历史记录表
+DROP TABLE IF EXISTS `ums_integration_change_history`;
+CREATE TABLE `ums_integration_change_history` (
+  `id` bigint(20) NOT NULL AUTO_INCREMENT,
+  `member_id` bigint(20) NOT NULL COMMENT '会员ID',
+  `change_type` int(1) DEFAULT '0' COMMENT '改变类型：0->增加；1->减少',
+  `change_count` int(11) DEFAULT '0' COMMENT '积分改变数量',
+  `operate_man` varchar(100) DEFAULT NULL COMMENT '操作人员',
+  `operate_note` varchar(200) DEFAULT NULL COMMENT '操作备注',
+  `source_type` int(1) DEFAULT '0' COMMENT '积分来源：0->购物；1->管理员修改；2->系统赠送',
+  `create_time` datetime DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='会员积分变化历史记录表';
+
+-- 会员余额变化日志表
+DROP TABLE IF EXISTS `ums_member_balance_log`;
+CREATE TABLE `ums_member_balance_log` (
+  `id` bigint(20) NOT NULL AUTO_INCREMENT,
+  `member_id` bigint(20) NOT NULL COMMENT '会员ID',
+  `amount` decimal(10,2) NOT NULL COMMENT '金额变化（正数增加，负数减少）',
+  `type` int(1) DEFAULT '1' COMMENT '类型：1->充值；2->消费；3->退款',
+  `note` varchar(200) DEFAULT NULL COMMENT '备注',
+  `create_time` datetime DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='会员余额变化日志表';
+
+-- 会员站内信表
+DROP TABLE IF EXISTS `ums_message`;
+CREATE TABLE `ums_message` (
+  `id` bigint(20) NOT NULL AUTO_INCREMENT,
+  `member_id` bigint(20) NOT NULL COMMENT '会员ID',
+  `title` varchar(100) NOT NULL COMMENT '标题',
+  `content` text COMMENT '内容',
+  `type` int(1) DEFAULT '0' COMMENT '类型：0->系统通知；1->降价通知；2->订单状态',
+  `read_status` int(1) DEFAULT '0' COMMENT '阅读状态：0->未读；1->已读',
+  `create_time` datetime DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='会员站内信表';
 
 -- 礼品卡表
 DROP TABLE IF EXISTS `ums_gift_card`;
@@ -130,6 +185,23 @@ CREATE TABLE `pms_product` (
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='商品信息表';
 
+-- 商品评价表
+DROP TABLE IF EXISTS `pms_comment`;
+CREATE TABLE `pms_comment` (
+  `id` bigint(20) NOT NULL AUTO_INCREMENT,
+  `product_id` bigint(20) NOT NULL COMMENT '商品ID',
+  `member_id` bigint(20) NOT NULL COMMENT '会员ID',
+  `member_nickname` varchar(64) DEFAULT NULL COMMENT '会员昵称',
+  `member_avatar` varchar(500) DEFAULT NULL COMMENT '会员头像',
+  `order_id` bigint(20) DEFAULT NULL COMMENT '订单ID',
+  `star` int(1) DEFAULT '5' COMMENT '评价星数：0->5',
+  `content` text COMMENT '评价内容',
+  `pics` varchar(1000) DEFAULT NULL COMMENT '评价图片，以逗号分隔',
+  `show_status` int(1) DEFAULT '1' COMMENT '是否显示：0->不显示；1->显示',
+  `create_time` datetime DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='商品评价表';
+
 -- ----------------------------
 -- 3. 促销活动模块 (SMS)
 -- ----------------------------
@@ -156,9 +228,13 @@ CREATE TABLE `sms_coupon_history` (
   `id` bigint(20) NOT NULL AUTO_INCREMENT,
   `coupon_id` bigint(20) NOT NULL COMMENT '优惠券ID',
   `member_id` bigint(20) NOT NULL COMMENT '会员ID',
+  `coupon_code` varchar(64) DEFAULT NULL COMMENT '优惠码',
+  `member_nickname` varchar(64) DEFAULT NULL COMMENT '领取人昵称',
+  `get_type` int(1) DEFAULT '1' COMMENT '获取类型：0->后台赠送；1->主动获取',
   `use_status` int(1) DEFAULT '0' COMMENT '使用状态：0->未使用；1->已使用；2->已过期',
   `use_time` datetime DEFAULT NULL COMMENT '使用时间',
   `order_id` bigint(20) DEFAULT NULL COMMENT '订单ID',
+  `order_sn` varchar(100) DEFAULT NULL COMMENT '订单号码',
   `create_time` datetime DEFAULT CURRENT_TIMESTAMP COMMENT '领取时间',
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='优惠券使用、领取历史表';
