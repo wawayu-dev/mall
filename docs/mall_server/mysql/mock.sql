@@ -1,11 +1,11 @@
 -- ====================== 1. 买家会员系统 (UMS) 测试数据 ======================
 -- 会员等级表（5个等级：银米、金米、白金米、钻石米、至尊钻石米）
-INSERT INTO `ums_member_level` (`name`, `discount`, `default_status`) VALUES
-                                                                          ('银米', 0.98, 1),
-                                                                          ('金米', 0.95, 0),
-                                                                          ('白金米', 0.92, 0),
-                                                                          ('钻石米', 0.88, 0),
-                                                                          ('至尊钻石米', 0.80, 0);
+INSERT INTO `ums_member_level` (`name`, `growth_point`, `discount`, `default_status`, `free_freight_point`, `comment_growth_point`, `priviledge_free_freight`, `priviledge_sign_in`, `priviledge_comment`, `priviledge_promotion`, `priviledge_member_price`, `priviledge_birthday`, `note`) VALUES
+('银米', 0, 0.98, 1, 99.00, 10, 0, 1, 1, 0, 0, 0, '注册默认等级'),
+('金米', 1000, 0.95, 0, 88.00, 20, 1, 1, 1, 1, 0, 1, '消费满1000成长值'),
+('白金米', 5000, 0.92, 0, 79.00, 30, 1, 1, 1, 1, 1, 1, '消费满5000成长值'),
+('钻石米', 10000, 0.88, 0, 69.00, 50, 1, 1, 1, 1, 1, 1, '消费满10000成长值'),
+('至尊钻石米', 50000, 0.80, 0, 0.00, 100, 1, 1, 1, 1, 1, 1, '消费满50000成长值');
 
 -- 会员表（20条测试数据，密码统一123456，手机号唯一）
 INSERT INTO `ums_member` (`level_id`, `username`, `password`, `nickname`, `phone`, `email`, `avatar`, `balance`, `integration`, `history_integration`, `status`) VALUES
@@ -158,17 +158,17 @@ INSERT INTO `pms_comment` (`product_id`, `member_id`, `member_nickname`, `member
 
 -- ====================== 3. 促销活动模块 (SMS) 测试数据 ======================
 -- 优惠券表（10张优惠券）
-INSERT INTO `sms_coupon` (`name`, `type`, `amount`, `min_point`, `start_time`, `end_time`, `count`, `receive_count`) VALUES
-                                                                                                                         ('全场满50减5元',0,5.00,50.00,NOW(),DATE_ADD(NOW(),INTERVAL 30 DAY),1000,20),
-                                                                                                                         ('全场满100减15元',0,15.00,100.00,NOW(),DATE_ADD(NOW(),INTERVAL 30 DAY),800,15),
-                                                                                                                         ('会员专享满200减50',1,50.00,200.00,NOW(),DATE_ADD(NOW(),INTERVAL 60 DAY),500,10),
-                                                                                                                         ('购物赠送满300减80',2,80.00,300.00,NOW(),DATE_ADD(NOW(),INTERVAL 60 DAY),300,8),
-                                                                                                                         ('注册新人大礼包',3,20.00,0.00,NOW(),DATE_ADD(NOW(),INTERVAL 7 DAY),2000,50),
-                                                                                                                         ('生鲜专区满100减20',0,20.00,100.00,NOW(),DATE_ADD(NOW(),INTERVAL 15 DAY),600,12),
-                                                                                                                         ('数码产品满1000减100',0,100.00,1000.00,NOW(),DATE_ADD(NOW(),INTERVAL 45 DAY),200,5),
-                                                                                                                         ('服装满150减30',0,30.00,150.00,NOW(),DATE_ADD(NOW(),INTERVAL 30 DAY),700,18),
-                                                                                                                         ('零食满80减10',0,10.00,80.00,NOW(),DATE_ADD(NOW(),INTERVAL 20 DAY),1200,25),
-                                                                                                                         ('无门槛5元券',0,5.00,0.00,NOW(),DATE_ADD(NOW(),INTERVAL 7 DAY),5000,100);
+INSERT INTO `sms_coupon` (`name`, `type`, `platform`, `amount`, `per_limit`, `min_point`, `start_time`, `end_time`, `use_type`, `note`, `count`, `publish_count`, `use_count`, `receive_count`, `enable_time`, `code`, `member_level`) VALUES
+                                                                                                                         ('全场满50减5元',0,0,5.00,1,50.00,NOW(),DATE_ADD(NOW(),INTERVAL 30 DAY),0,'',1000,1000,0,20,NOW(),NULL,0),
+                                                                                                                         ('全场满100减15元',0,0,15.00,1,100.00,NOW(),DATE_ADD(NOW(),INTERVAL 30 DAY),0,'',800,800,0,15,NOW(),NULL,0),
+                                                                                                                         ('会员专享满200减50',1,0,50.00,1,200.00,NOW(),DATE_ADD(NOW(),INTERVAL 60 DAY),0,'',500,500,0,10,NOW(),NULL,0),
+                                                                                                                         ('购物赠送满300减80',2,0,80.00,1,300.00,NOW(),DATE_ADD(NOW(),INTERVAL 60 DAY),0,'',300,300,0,8,NOW(),NULL,0),
+                                                                                                                         ('注册新人大礼包',3,0,20.00,1,0.00,NOW(),DATE_ADD(NOW(),INTERVAL 7 DAY),0,'',2000,2000,0,50,NOW(),NULL,0),
+                                                                                                                         ('生鲜专区满100减20',0,0,20.00,1,100.00,NOW(),DATE_ADD(NOW(),INTERVAL 15 DAY),1,'',600,600,0,12,NOW(),NULL,0),
+                                                                                                                         ('数码产品满1000减100',0,0,100.00,1,1000.00,NOW(),DATE_ADD(NOW(),INTERVAL 45 DAY),1,'',200,200,0,5,NOW(),NULL,0),
+                                                                                                                         ('服装满150减30',0,0,30.00,1,150.00,NOW(),DATE_ADD(NOW(),INTERVAL 30 DAY),1,'',700,700,0,18,NOW(),NULL,0),
+                                                                                                                         ('零食满80减10',0,0,10.00,1,80.00,NOW(),DATE_ADD(NOW(),INTERVAL 20 DAY),1,'',1200,1200,0,25,NOW(),NULL,0),
+                                                                                                                         ('无门槛5元券',0,0,5.00,1,0.00,NOW(),DATE_ADD(NOW(),INTERVAL 7 DAY),0,'',5000,5000,0,100,NOW(),NULL,0);
 
 -- 优惠券领取历史表
 INSERT INTO `sms_coupon_history` (`coupon_id`, `member_id`, `member_nickname`, `get_type`, `use_status`, `use_time`, `order_id`, `order_sn`) VALUES

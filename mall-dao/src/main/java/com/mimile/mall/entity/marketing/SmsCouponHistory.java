@@ -51,4 +51,18 @@ public class SmsCouponHistory {
      * 订单号码
      */
     private String orderSn;
+
+    // ----- 冗余的优惠券详细信息，供前端展示使用 -----
+    @TableField(exist = false)
+    private java.math.BigDecimal amount;
+
+    @TableField(exist = false)
+    private java.math.BigDecimal minPoint;
+
+    @TableField(exist = false)
+    private String name;
+
+    @TableField(exist = false)
+    @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss", timezone = "GMT+8")
+    private LocalDateTime endTime;
 }

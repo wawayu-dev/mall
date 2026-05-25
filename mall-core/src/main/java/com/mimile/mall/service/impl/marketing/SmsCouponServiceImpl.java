@@ -74,6 +74,16 @@ public class SmsCouponServiceImpl extends ServiceImpl<SmsCouponMapper, SmsCoupon
             wrapper.eq(SmsCouponHistory::getUseStatus, useStatus);
         }
         wrapper.orderByDesc(SmsCouponHistory::getCreateTime);
-        return couponHistoryService.list(wrapper);
+        List<SmsCouponHistory> historyList = couponHistoryService.list(wrapper);
+        for (SmsCouponHistory history : historyList) {
+            SmsCoupon coupon = this.getById(history.getCouponId());
+            if (coupon != null) {
+                history.setName(coupon.getName());
+                history.setAmount(coupon.getAmount());
+                history.setMinPoint(coupon.getMinPoint());
+                history.setEndTime(coupon.getEndTime());
+            }
+        }
+        return historyList;
     }
 }
