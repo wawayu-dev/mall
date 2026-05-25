@@ -61,7 +61,26 @@ public class UmsMemberHistoryServiceImpl extends ServiceImpl<UmsMemberHistoryMap
         Page<UmsMemberHistory> result = this.page(page, new LambdaQueryWrapper<UmsMemberHistory>()
                 .eq(UmsMemberHistory::getMemberId, memberId)
                 .orderByDesc(UmsMemberHistory::getCreateTime));
-        return result.getRecords();
+        
+        List<UmsMemberHistory> records = result.getRecords();
+        // 如果浏览记录中没有商品详情，则需要查询商品表补充数据
+        if (records != null && !records.isEmpty()) {
+            for (UmsMemberHistory history : records) {
+                if (history.getProductName() == null && history.getProductId() != null) {
+                    com.mimile.mall.entity.product.PmsProduct product = 
+                        com.mimile.mall.common.util.SpringContextUtil.getBean(com.mimile.mall.service.product.PmsProductService.class)
+                            .getById(history.getProductId());
+                    if (product != null) {
+                        history.setProductName(product.getName());
+                        history.setProductPic(product.getPic());
+                        // PmsProduct 实体中没有 subTitle 字段，改用 description
+                        history.setProductSubTitle(product.getDescription());
+                        history.setProductPrice(product.getPrice());
+                    }
+                }
+            }
+        }
+        return records;
     }
 
     @Override
