@@ -18,6 +18,14 @@ public interface OmsOrderService extends IService<OmsOrder> {
     List<OmsOrder> list(Long memberId, Integer status, Integer pageNum, Integer pageSize);
 
     /**
+     * 根据购物车项生成订单
+     * @param memberId 用户ID
+     * @param cartItemIds 购物车项ID列表
+     * @return 生成的订单
+     */
+    OmsOrder generateOrder(Long memberId, List<Long> cartItemIds);
+
+    /**
      * 获取订单详情（包含商品项）
      * @param orderId 订单ID
      * @param memberId 用户ID
@@ -31,6 +39,31 @@ public interface OmsOrderService extends IService<OmsOrder> {
      * @param memberId 用户ID
      */
     void cancelOrder(Long orderId, Long memberId);
+
+    /**
+     * 选择/修改配送方式
+     * @param orderId 订单ID
+     * @param memberId 用户ID
+     * @param deliveryCompany 配送公司
+     */
+    void updateDeliveryMethod(Long orderId, Long memberId, String deliveryCompany);
+
+    /**
+     * 支付订单
+     * @param orderId 订单ID
+     * @param memberId 用户ID
+     * @param payType 支付方式
+     * @param extParam 扩展参数（如礼品卡号）
+     */
+    void payOrder(Long orderId, Long memberId, Integer payType, String extParam);
+
+    /**
+     * 模拟发货
+     * @param orderId 订单ID
+     * @param deliveryCompany 配送公司
+     * @param deliverySn 物流单号
+     */
+    void shipOrder(Long orderId, String deliveryCompany, String deliverySn);
 
     /**
      * 删除订单

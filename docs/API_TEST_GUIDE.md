@@ -606,3 +606,94 @@
 - **请求 URL**: `http://localhost:8080/promotion/full-reduction/calculate`
 - **请求参数 (Params)**: `orderAmount` = 100.00
 - **响应说明**: 返回基于当前订单金额所能获得的最优满赠活动。
+
+## 4. 支付与配送模块测试
+
+### 4.1 选择/修改配送方式
+- **所属 Controller**: `OmsOrderController`
+- **请求方式**: `PUT`
+- **请求 URL**: `http://localhost:8080/order/updateDelivery/{orderId}`
+- **请求头**: `Authorization: Bearer <your_jwt_token>`
+- **请求参数 (Params)**: 
+  - `deliveryCompany`: 配送公司名称，如 "顺丰快递"
+- **响应说明**: 返回是否更新成功。
+
+### 4.2 支付订单
+- **所属 Controller**: `OmsOrderController`
+- **请求方式**: `POST`
+- **请求 URL**: `http://localhost:8080/order/pay/{orderId}`
+- **请求头**: `Authorization: Bearer <your_jwt_token>`
+- **请求参数 (Params)**: 
+  - `payType`: 支付方式 (1->平台余额支付；2->礼品卡支付；3->支付宝；4->微信支付；5->银联支付；6->货到付款)
+  - `extParam`: 扩展参数（如使用礼品卡时，此处为礼品卡号，其他支付方式可不传）
+- **响应说明**: 返回是否支付成功，扣减对应余额/礼品卡金额，并更新订单状态为待发货。
+
+### 4.3 模拟发货
+- **所属 Controller**: `OmsOrderController`
+- **请求方式**: `POST`
+- **请求 URL**: `http://localhost:8080/order/ship/{orderId}`
+- **请求参数 (Params)**: 
+  - `deliveryCompany`: 配送公司名称，如 "顺丰快递"
+  - `deliverySn`: 物流单号，如 "SF123456789"
+- **响应说明**: 返回是否发货成功，并将订单状态更新为已发货(待收货)。
+
+### 4.4 根据购物车生成订单
+- **所属 Controller**: `OmsOrderController`
+- **请求方式**: `POST`
+- **请求 URL**: `http://localhost:8080/order/generateOrder`
+- **请求头**: `Authorization: Bearer <your_jwt_token>`
+- **请求参数 (Params)**: 
+  - `cartItemIds`: 购物车项ID列表，如 `cartItemIds=1,2,3`
+- **响应说明**: 返回生成的订单信息。
+
+### 4.5 购物车管理
+#### 4.5.1 添加商品到购物车
+- **所属 Controller**: `OmsCartItemController`
+- **请求方式**: `POST`
+- **请求 URL**: `http://localhost:8080/cart/add`
+- **请求头**: `Authorization: Bearer <your_jwt_token>`
+- **请求体 (JSON)**: 
+  ```json
+  {
+    "productId": 1,
+    "productSkuId": 101,
+    "quantity": 2,
+    "price": 100.00,
+    "productName": "测试商品",
+    "productPic": "http://example.com/pic.jpg"
+  }
+  ```
+- **响应说明**: 返回添加成功后的购物车项信息。
+
+#### 4.4.2 获取购物车列表
+- **所属 Controller**: `OmsCartItemController`
+- **请求方式**: `GET`
+- **请求 URL**: `http://localhost:8080/cart/list`
+- **请求头**: `Authorization: Bearer <your_jwt_token>`
+- **响应说明**: 返回当前会员的购物车列表。
+
+#### 4.4.3 修改购物车商品数量
+- **所属 Controller**: `OmsCartItemController`
+- **请求方式**: `PUT`
+- **请求 URL**: `http://localhost:8080/cart/update/quantity`
+- **请求头**: `Authorization: Bearer <your_jwt_token>`
+- **请求参数 (Params)**: 
+  - `id`: 购物车项ID
+  - `quantity`: 修改后的数量
+- **响应说明**: 返回是否修改成功。
+
+#### 4.4.4 删除购物车商品
+- **所属 Controller**: `OmsCartItemController`
+- **请求方式**: `POST`
+- **请求 URL**: `http://localhost:8080/cart/delete`
+- **请求头**: `Authorization: Bearer <your_jwt_token>`
+- **请求参数 (Params)**: 
+  - `ids`: 购物车项ID列表，如 `ids=1,2,3`
+- **响应说明**: 返回成功删除的数量。
+
+#### 4.4.5 清空购物车
+- **所属 Controller**: `OmsCartItemController`
+- **请求方式**: `POST`
+- **请求 URL**: `http://localhost:8080/cart/clear`
+- **请求头**: `Authorization: Bearer <your_jwt_token>`
+- **响应说明**: 返回清空的商品数量。

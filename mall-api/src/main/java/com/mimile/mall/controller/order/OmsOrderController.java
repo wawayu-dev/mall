@@ -32,6 +32,19 @@ public class OmsOrderController {
         return CommonResult.success(orderList);
     }
 
+    @Operation(summary = "根据购物车生成订单")
+    @PostMapping("/generateOrder")
+    public CommonResult<OmsOrder> generateOrder(@RequestParam("cartItemIds") List<Long> cartItemIds,
+                                                @RequestHeader("Authorization") String token) {
+        UmsMember member = memberService.getCurrentMember(token);
+        try {
+            OmsOrder order = orderService.generateOrder(member.getId(), cartItemIds);
+            return CommonResult.success(order);
+        } catch (Exception e) {
+            return CommonResult.failed(e.getMessage());
+        }
+    }
+
     @Operation(summary = "获取订单详情")
     @GetMapping("/detail/{orderId}")
     public CommonResult<OmsOrder> detail(@PathVariable("orderId") Long orderId,
@@ -39,6 +52,49 @@ public class OmsOrderController {
         UmsMember member = memberService.getCurrentMember(token);
         OmsOrder order = orderService.detail(orderId, member.getId());
         return CommonResult.success(order);
+    }
+
+    @Operation(summary = "选择/修改配送方式")
+    @PutMapping("/updateDelivery/{orderId}")
+    public CommonResult<Boolean> updateDeliveryMethod(@PathVariable("orderId") Long orderId,
+                                                      @RequestParam("deliveryCompany") String deliveryCompany,
+                                                      @RequestHeader("Authorization") String token) {
+        UmsMember member = memberService.getCurrentMember(token);
+        try {
+            orderService.updateDeliveryMethod(orderId, member.getId(), deliveryCompany);
+            return CommonResult.success(true, "更新配送方式成功");
+        } catch (Exception e) {
+            return CommonResult.failed(e.getMessage());
+        }
+    }
+
+    @Operation(summary = "支付订单")
+    @PostMapping("/pay/{orderId}")
+    public CommonResult<Boolean> payOrder(@PathVariable("orderId") Long orderId,
+                                          @RequestParam("payType") Integer payType,
+                                          @RequestParam(value = "extParam", required = false) String extParam,
+                                          @RequestHeader("Authorization") String token) {
+        UmsMember member = memberService.getCurrentMember(token);
+        try {
+            orderService.payOrder(orderId, member.getId(), payType, extParam);
+            return CommonResult.success(true, "支付成功");
+        } catch (Exception e) {
+            return CommonResult.failed(e.getMessage());
+        }
+    }
+
+    @Operation(summary = "模拟发货")
+    @PostMapping("/ship/{orderId}")
+    public CommonResult<Boolean> shipOrder(@PathVariable("orderId") Long orderId,
+                                           @RequestParam("deliveryCompany") String deliveryCompany,
+                                           @RequestParam("deliverySn") String deliverySn) {
+        try {
+            // 注意：真实场景中发货接口通常由后台管理系统调用，此处为方便测试做成无须登录
+            orderService.shipOrder(orderId, deliveryCompany, deliverySn);
+            return CommonResult.success(true, "发货成功");
+        } catch (Exception e) {
+            return CommonResult.failed(e.getMessage());
+        }
     }
 
     @Operation(summary = "取消订单")

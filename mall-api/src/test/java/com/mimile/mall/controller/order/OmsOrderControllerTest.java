@@ -133,4 +133,66 @@ class OmsOrderControllerTest {
                 .andExpect(jsonPath("$.code").value(200))
                 .andExpect(jsonPath("$.data.deliveryCompany").value("顺丰快递"));
     }
+
+    @Test
+    void testUpdateDeliveryMethod() throws Exception {
+        UmsMember member = new UmsMember();
+        member.setId(1L);
+        when(memberService.getCurrentMember("Bearer valid-jwt-token")).thenReturn(member);
+
+        doNothing().when(orderService).updateDeliveryMethod(1001L, 1L, "顺丰快递");
+
+        mockMvc.perform(put("/order/updateDelivery/1001")
+                .header("Authorization", "Bearer valid-jwt-token")
+                .param("deliveryCompany", "顺丰快递"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(200))
+                .andExpect(jsonPath("$.message").value("更新配送方式成功"));
+    }
+
+    @Test
+    void testPayOrder() throws Exception {
+        UmsMember member = new UmsMember();
+        member.setId(1L);
+        when(memberService.getCurrentMember("Bearer valid-jwt-token")).thenReturn(member);
+
+        doNothing().when(orderService).payOrder(1001L, 1L, 1, null);
+
+        mockMvc.perform(post("/order/pay/1001")
+                .header("Authorization", "Bearer valid-jwt-token")
+                .param("payType", "1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(200))
+                .andExpect(jsonPath("$.message").value("支付成功"));
+    }
+
+    @Test
+    void testShipOrder() throws Exception {
+        doNothing().when(orderService).shipOrder(1001L, "顺丰快递", "SF123456789");
+
+        mockMvc.perform(post("/order/ship/1001")
+                .param("deliveryCompany", "顺丰快递")
+                .param("deliverySn", "SF123456789"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(200))
+                .andExpect(jsonPath("$.message").value("发货成功"));
+    }
+
+    @Test
+    void testGenerateOrder() throws Exception {
+        UmsMember member = new UmsMember();
+        member.setId(1L);
+        when(memberService.getCurrentMember("Bearer valid-jwt-token")).thenReturn(member);
+
+        OmsOrder order = new OmsOrder();
+        order.setId(1002L);
+        when(orderService.generateOrder(1L, java.util.Arrays.asList(10L, 11L))).thenReturn(order);
+
+        mockMvc.perform(post("/order/generateOrder")
+                .header("Authorization", "Bearer valid-jwt-token")
+                .param("cartItemIds", "10,11"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(200))
+                .andExpect(jsonPath("$.data.id").value(1002L));
+    }
 }

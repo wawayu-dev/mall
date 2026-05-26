@@ -8,10 +8,19 @@ import com.mimile.mall.entity.order.OmsOrderItem;
 import com.mimile.mall.mapper.order.OmsOrderMapper;
 import com.mimile.mall.service.order.OmsOrderItemService;
 import com.mimile.mall.service.order.OmsOrderService;
+import com.mimile.mall.service.order.OmsCartItemService;
+import com.mimile.mall.service.member.UmsMemberService;
+import com.mimile.mall.service.member.UmsGiftCardService;
+import com.mimile.mall.entity.member.UmsMember;
+import com.mimile.mall.entity.member.UmsGiftCard;
+import com.mimile.mall.entity.order.OmsCartItem;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -23,6 +32,15 @@ public class OmsOrderServiceImpl extends ServiceImpl<OmsOrderMapper, OmsOrder> i
 
     @Autowired
     private OmsOrderItemService orderItemService;
+
+    @Autowired
+    private UmsMemberService memberService;
+
+    @Autowired
+    private UmsGiftCardService giftCardService;
+    
+    @Autowired
+    private OmsCartItemService cartItemService;
 
     @Override
     public List<OmsOrder> list(Long memberId, Integer status, Integer pageNum, Integer pageSize) {
@@ -56,6 +74,77 @@ public class OmsOrderServiceImpl extends ServiceImpl<OmsOrderMapper, OmsOrder> i
     }
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
+    public OmsOrder generateOrder(Long memberId, List<Long> cartItemIds) {
+        if (cartItemIds == null || cartItemIds.isEmpty()) {
+            throw new RuntimeException("购物车中没有选中的商品");
+        }
+
+        // 1. 查询购物车商品
+        List<OmsCartItem> cartItems = cartItemService.list(new LambdaQueryWrapper<OmsCartItem>()
+                .eq(OmsCartItem::getMemberId, memberId)
+                .in(OmsCartItem::getId, cartItemIds)
+                .eq(OmsCartItem::getDeleteStatus, 0));
+
+        if (cartItems.isEmpty()) {
+            throw new RuntimeException("选中的购物车商品不存在或已被删除");
+        }
+
+        // 2. 计算总价
+        BigDecimal totalAmount = BigDecimal.ZERO;
+        for (OmsCartItem item : cartItems) {
+            BigDecimal itemTotal = item.getPrice().multiply(new BigDecimal(item.getQuantity()));
+            totalAmount = totalAmount.add(itemTotal);
+        }
+
+        // 3. 创建订单
+        OmsOrder order = new OmsOrder();
+        order.setMemberId(memberId);
+        order.setOrderSn(generateOrderSn());
+        order.setCreateTime(LocalDateTime.now());
+        order.setTotalAmount(totalAmount);
+        order.setPayAmount(totalAmount);
+        order.setFreightAmount(BigDecimal.ZERO);
+        order.setStatus(0); // 待付款
+        order.setPayType(0); // 未支付
+        // 设置默认收货人信息（实际应从收货地址表获取）
+        order.setReceiverName("默认收货人");
+        order.setReceiverPhone("13800138000");
+        order.setReceiverProvince("四川省");
+        order.setReceiverCity("成都市");
+        order.setReceiverRegion("武侯区");
+        order.setReceiverDetailAddress("默认地址");
+
+        this.save(order);
+
+        // 4. 创建订单商品项
+        List<OmsOrderItem> orderItems = new ArrayList<>();
+        for (OmsCartItem cartItem : cartItems) {
+            OmsOrderItem orderItem = new OmsOrderItem();
+            orderItem.setOrderId(order.getId());
+            orderItem.setOrderSn(order.getOrderSn());
+            orderItem.setProductId(cartItem.getProductId());
+            orderItem.setProductPic(cartItem.getProductPic());
+            orderItem.setProductName(cartItem.getProductName());
+            orderItem.setProductPrice(cartItem.getPrice());
+            orderItem.setProductQuantity(cartItem.getQuantity());
+            orderItem.setRealAmount(cartItem.getPrice().multiply(new BigDecimal(cartItem.getQuantity())));
+            orderItems.add(orderItem);
+        }
+        orderItemService.saveBatch(orderItems);
+
+        // 5. 删除购物车商品
+        cartItemService.delete(cartItemIds, memberId);
+
+        order.setOrderItemList(orderItems);
+        return order;
+    }
+
+    private String generateOrderSn() {
+        return LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMddHHmmss")) + String.format("%04d", (int)(Math.random() * 10000));
+    }
+
+    @Override
     public OmsOrder detail(Long orderId, Long memberId) {
         OmsOrder order = this.getOne(new LambdaQueryWrapper<OmsOrder>()
                 .eq(OmsOrder::getId, orderId)
@@ -78,6 +167,85 @@ public class OmsOrderServiceImpl extends ServiceImpl<OmsOrderMapper, OmsOrder> i
             order.setStatus(4); // 4->已关闭
             this.updateById(order);
         }
+    }
+
+    @Override
+    public void updateDeliveryMethod(Long orderId, Long memberId, String deliveryCompany) {
+        OmsOrder order = this.getOne(new LambdaQueryWrapper<OmsOrder>()
+                .eq(OmsOrder::getId, orderId)
+                .eq(OmsOrder::getMemberId, memberId));
+        if (order == null) {
+            throw new RuntimeException("订单不存在");
+        }
+        if (order.getStatus() != 0) {
+            throw new RuntimeException("只能在待付款状态下修改配送方式");
+        }
+        order.setDeliveryCompany(deliveryCompany);
+        this.updateById(order);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void payOrder(Long orderId, Long memberId, Integer payType, String extParam) {
+        OmsOrder order = this.getOne(new LambdaQueryWrapper<OmsOrder>()
+                .eq(OmsOrder::getId, orderId)
+                .eq(OmsOrder::getMemberId, memberId));
+        if (order == null) {
+            throw new RuntimeException("订单不存在");
+        }
+        if (order.getStatus() != 0) {
+            throw new RuntimeException("订单状态不正确，无法支付");
+        }
+        
+        // payType: 1->平台余额支付；2->礼品卡支付；3->支付宝；4->微信支付；5->银联支付；6->货到付款
+        if (payType == 1) {
+            UmsMember member = memberService.getById(memberId);
+            if (member.getBalance().compareTo(order.getPayAmount()) < 0) {
+                throw new RuntimeException("余额不足");
+            }
+            member.setBalance(member.getBalance().subtract(order.getPayAmount()));
+            memberService.updateById(member);
+        } else if (payType == 2) {
+            if (extParam == null || extParam.isEmpty()) {
+                throw new RuntimeException("请提供礼品卡号");
+            }
+            UmsGiftCard giftCard = giftCardService.getOne(new LambdaQueryWrapper<UmsGiftCard>()
+                    .eq(UmsGiftCard::getCardNo, extParam)
+                    .eq(UmsGiftCard::getMemberId, memberId));
+            if (giftCard == null) {
+                throw new RuntimeException("未找到该礼品卡");
+            }
+            if (giftCard.getBalance().compareTo(order.getPayAmount()) < 0) {
+                throw new RuntimeException("礼品卡余额不足");
+            }
+            giftCard.setBalance(giftCard.getBalance().subtract(order.getPayAmount()));
+            giftCardService.updateById(giftCard);
+        }
+        
+        order.setPayType(payType);
+        if (payType == 6) {
+            // 货到付款不设置支付时间
+        } else {
+            order.setPaymentTime(LocalDateTime.now());
+        }
+        order.setStatus(1); // 1->待发货
+        this.updateById(order);
+    }
+
+    @Override
+    public void shipOrder(Long orderId, String deliveryCompany, String deliverySn) {
+        OmsOrder order = this.getById(orderId);
+        if (order == null) {
+            throw new RuntimeException("订单不存在");
+        }
+        if (order.getStatus() != 1) {
+            throw new RuntimeException("订单不是待发货状态");
+        }
+        order.setStatus(2); // 2->已发货(待收货)
+        order.setDeliveryCompany(deliveryCompany);
+        order.setDeliverySn(deliverySn);
+        order.setDeliveryTime(LocalDateTime.now());
+        this.updateById(order);
     }
 
     @Override
