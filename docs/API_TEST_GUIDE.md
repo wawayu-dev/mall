@@ -543,3 +543,66 @@
 - **请求 URL**: `http://localhost:8080/product/detail/{id}`
 - **请求参数**: `id` 为商品 ID (在 URL 中)
 - **响应说明**: 返回指定 ID 的商品详细信息。
+
+
+## 3. 促销活动模块测试
+
+### 3.1 团购活动
+#### 3.1.1 获取当前生效的团购活动
+- **所属 Controller**: `SmsGroupActivityController`
+- **请求方式**: `GET`
+- **请求 URL**: `http://localhost:8080/promotion/group/active`
+- **请求参数**: 无
+- **响应说明**: 返回当前正在进行中的团购活动列表。
+
+#### 3.1.2 立即参团
+- **所属 Controller**: `SmsGroupActivityController`
+- **请求方式**: `POST`
+- **请求 URL**: `http://localhost:8080/promotion/group/join/{activityId}`
+- **请求头**: `Authorization: Bearer <your_jwt_token>`
+- **响应说明**: 参团成功返回 `true`，失败返回失败信息。
+
+### 3.2 秒杀/限时抢购
+#### 3.2.1 获取当前生效的秒杀活动
+- **所属 Controller**: `SmsFlashPromotionController`
+- **请求方式**: `GET`
+- **请求 URL**: `http://localhost:8080/promotion/flash/active`
+- **请求参数**: 无
+- **响应说明**: 返回当前正在进行中的秒杀抢购列表。
+
+#### 3.2.2 立即秒杀抢购
+- **所属 Controller**: `SmsFlashPromotionController`
+- **请求方式**: `POST`
+- **请求 URL**: `http://localhost:8080/promotion/flash/seckill/{promotionId}`
+- **请求头**: `Authorization: Bearer <your_jwt_token>`
+- **响应说明**: 返回是否抢购成功，结合 Redis 防超卖。
+
+### 3.3 组合套餐
+#### 3.3.1 获取所有组合套餐
+- **所属 Controller**: `SmsComboProductController`
+- **请求方式**: `GET`
+- **请求 URL**: `http://localhost:8080/promotion/combo/active`
+- **请求参数**: 无
+- **响应说明**: 返回所有上线的组合套餐。
+
+#### 3.3.2 计算组合套餐优惠价
+- **所属 Controller**: `SmsComboProductController`
+- **请求方式**: `GET`
+- **请求 URL**: `http://localhost:8080/promotion/combo/price/{comboId}`
+- **请求参数**: `comboId` 在 URL 中
+- **响应说明**: 返回该组合套餐的优惠价。
+
+### 3.4 满赠活动
+#### 3.4.1 获取当前生效的满赠活动
+- **所属 Controller**: `SmsFullReductionGiftController`
+- **请求方式**: `GET`
+- **请求 URL**: `http://localhost:8080/promotion/full-reduction/active`
+- **请求参数**: 无
+- **响应说明**: 返回所有正在进行的满减满赠活动。
+
+#### 3.4.2 根据订单金额计算满赠/满减
+- **所属 Controller**: `SmsFullReductionGiftController`
+- **请求方式**: `GET`
+- **请求 URL**: `http://localhost:8080/promotion/full-reduction/calculate`
+- **请求参数 (Params)**: `orderAmount` = 100.00
+- **响应说明**: 返回基于当前订单金额所能获得的最优满赠活动。
