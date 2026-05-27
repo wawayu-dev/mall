@@ -31,6 +31,16 @@ public class SmsFlashPromotionServiceImpl extends ServiceImpl<SmsFlashPromotionM
         String key = "seckill:stock:" + promotionId;
         String userKey = "seckill:user:" + promotionId + ":" + memberId;
 
+        // Initialize stock in Redis if not present
+        if (Boolean.FALSE.equals(redisTemplate.hasKey(key))) {
+            SmsFlashPromotion promotion = this.getById(promotionId);
+            if (promotion != null) {
+                redisTemplate.opsForValue().setIfAbsent(key, String.valueOf(promotion.getStock()));
+            } else {
+                return false;
+            }
+        }
+
         // Check if user already participated
         Boolean hasParticipated = redisTemplate.opsForValue().setIfAbsent(userKey, "1");
         if (Boolean.FALSE.equals(hasParticipated)) {

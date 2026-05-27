@@ -341,32 +341,60 @@ SET FOREIGN_KEY_CHECKS = 1;
 
 -- ====================== 6. 新增商品与分类 ======================
 -- 插入商品分类数据
-INSERT INTO `pms_product_category` (`parent_id`, `name`, `level`, `sort`, `icon`, `show_status`) VALUES
-(0, '手机数码', 0, 100, '', 1),
-(0, '电脑办公', 0, 90, '', 1),
-(0, '家用电器', 0, 80, '', 1),
-(0, '服装服饰', 0, 70, '', 1),
-(1, '手机通讯', 1, 100, '', 1),
-(1, '手机配件', 1, 90, '', 1),
-(2, '笔记本', 1, 100, '', 1),
-(2, '平板电脑', 1, 90, '', 1),
-(3, '电视', 1, 100, '', 1),
-(3, '空调', 1, 90, '', 1),
-(4, '男装', 1, 100, '', 1),
-(4, '女装', 1, 90, '', 1);
 
 -- 插入商品数据
-INSERT INTO `pms_product` (`category_id`, `shop_id`, `name`, `pic`, `product_sn`, `price`, `original_price`, `stock`, `sale`, `publish_status`, `new_status`, `recommand_status`, `description`) VALUES
-(11, NULL, 'iPhone 15 Pro Max 256GB 原色钛金属', 'https://img14.360buyimg.com/n0/jfs/t1/192028/25/33459/97223/64f047dfF14ef7414/06e890c29f60fbd8.jpg', 'SN10001', 9999.00, 10999.00, 100, 5000, 1, 1, 1, 'A17 Pro 芯片，钛金属设计'),
-(11, NULL, '华为 Xiaomi 14 Pro 16GB+512GB 黑色', 'https://img14.360buyimg.com/n0/jfs/t1/210356/15/38117/103138/653b6f27F118817c1/a78732f9331e5f8a.jpg', 'SN10002', 4999.00, 5499.00, 200, 3000, 1, 1, 1, '第三代骁龙8，徕卡光学'),
-(11, NULL, 'HUAWEI Mate 60 Pro 12GB+512GB 雅川青', 'https://img14.360buyimg.com/n0/jfs/t1/168452/11/39535/88636/64f02d0dF36814b0b/90a2166669f9e2b1.jpg', 'SN10003', 6999.00, 6999.00, 50, 8000, 1, 0, 1, '玄武架构，卫星通话'),
-(21, NULL, 'MacBook Pro 14英寸 M3 Pro芯片 18G 512G', 'https://img14.360buyimg.com/n0/jfs/t1/219037/32/36733/56687/6541f5e8F1a115858/3db2a450531c3905.jpg', 'SN20001', 16999.00, 16999.00, 20, 1000, 1, 1, 0, 'M3 Pro 强大芯片'),
-(21, NULL, '联想（Lenovo）拯救者 Y9000P 16英寸电竞游戏本', 'https://img14.360buyimg.com/n0/jfs/t1/231145/26/13385/84687/655f0134Fdf9c8e27/d60a12e557b779a7.jpg', 'SN20002', 10999.00, 11999.00, 80, 2500, 1, 0, 1, 'i9-14900HX RTX4060'),
-(31, NULL, '索尼（SONY）XR-65A95L 65英寸 QD-OLED 旗舰电视', 'https://img14.360buyimg.com/n0/jfs/t1/220261/12/36304/72120/6530a21aF6b17c80d/b1c4e972cc945892.jpg', 'SN30001', 19999.00, 21999.00, 10, 500, 1, 0, 0, 'XR认知芯片，画质巅峰'),
-(32, NULL, '格力（GREE）1.5匹 云佳 新一级能效 变频冷暖', 'https://img14.360buyimg.com/n0/jfs/t1/200693/17/38865/59388/65377f4bF8d7cf388/f5bc7b71158b73f8.jpg', 'SN30002', 2999.00, 3299.00, 300, 10000, 1, 0, 1, '省电省心，快速冷暖'),
-(41, NULL, '海澜之家（HLA）纯色长袖衬衫男士', 'https://img14.360buyimg.com/n0/jfs/t1/130141/33/31201/105436/638977c8E85d1e43d/1a6f3b4c1032488a.jpg', 'SN40001', 128.00, 158.00, 500, 2000, 1, 0, 0, '抗皱免烫，商务休闲'),
-(42, NULL, '优衣库（UNIQLO）女装 高级轻型羽绒便携式背心', 'https://img14.360buyimg.com/n0/jfs/t1/211516/16/37340/56614/652f4185Ff0119b49/1947fb7c413b5643.jpg', 'SN40002', 299.00, 299.00, 400, 1500, 1, 1, 0, '轻暖便携'),
-(12, NULL, '苹果（Apple）AirPods Pro (第二代) 配MagSafe无线充电盒', 'https://img14.360buyimg.com/n0/jfs/t1/141018/16/39414/23616/64f849ceF190b9b37/a9a4635848529241.jpg', 'SN10004', 1899.00, 1899.00, 150, 4000, 1, 0, 1, '主动降噪，通透模式'),
-(22, NULL, '苹果（Apple）iPad Air 5 10.9英寸 64GB', 'https://img14.360buyimg.com/n0/jfs/t1/192265/28/22818/35532/6221d603E8e1b6d0d/867f523c914e6ffb.jpg', 'SN20003', 4399.00, 4799.00, 120, 2000, 1, 0, 0, 'M1芯片，生产力工具'),
-(11, NULL, 'OPPO Find X7 Ultra 16GB+512GB 海阔天空', 'https://img14.360buyimg.com/n0/jfs/t1/231142/38/15570/118356/65961d67Fa1c9c7a0/3a233b8a3e7b1c4c.jpg', 'SN10005', 6999.00, 6999.00, 80, 1200, 1, 1, 1, '双潜望四主摄');
 -- ----------------------------
+CREATE TABLE IF NOT EXISTS `sms_group_activity` (
+  `id` bigint(20) NOT NULL AUTO_INCREMENT,
+  `name` varchar(100) DEFAULT NULL COMMENT '活动名称',
+  `product_id` bigint(20) DEFAULT NULL COMMENT '关联商品ID',
+  `price` decimal(10,2) DEFAULT NULL COMMENT '团购价',
+  `member_count` int(11) DEFAULT '0' COMMENT '参团人数',
+  `status` int(1) DEFAULT '0' COMMENT '0: 未开始 1: 进行中 2: 已结束',
+  `start_time` datetime DEFAULT NULL COMMENT '开始时间',
+  `end_time` datetime DEFAULT NULL COMMENT '结束时间',
+  `create_time` datetime DEFAULT NULL COMMENT '创建时间',
+  `update_time` datetime DEFAULT NULL COMMENT '更新时间',
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='团购活动表';
+
+CREATE TABLE IF NOT EXISTS `sms_flash_promotion` (
+  `id` bigint(20) NOT NULL AUTO_INCREMENT,
+  `name` varchar(100) DEFAULT NULL COMMENT '活动名称',
+  `product_id` bigint(20) DEFAULT NULL COMMENT '关联商品ID',
+  `flash_price` decimal(10,2) DEFAULT NULL COMMENT '秒杀价',
+  `stock` int(11) DEFAULT '0' COMMENT '库存数量',
+  `status` int(1) DEFAULT '0' COMMENT '0: 未开始 1: 进行中 2: 已结束',
+  `start_time` datetime DEFAULT NULL COMMENT '开始时间',
+  `end_time` datetime DEFAULT NULL COMMENT '结束时间',
+  `create_time` datetime DEFAULT NULL COMMENT '创建时间',
+  `update_time` datetime DEFAULT NULL COMMENT '更新时间',
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='秒杀活动表';
+
+CREATE TABLE IF NOT EXISTS `sms_combo_product` (
+  `id` bigint(20) NOT NULL AUTO_INCREMENT,
+  `name` varchar(100) DEFAULT NULL COMMENT '套餐名称',
+  `main_product_id` bigint(20) DEFAULT NULL COMMENT '主商品ID',
+  `sub_product_ids` varchar(255) DEFAULT NULL COMMENT '副商品ID列表，逗号分隔',
+  `combo_price` decimal(10,2) DEFAULT NULL COMMENT '套餐价格',
+  `status` int(1) DEFAULT '0' COMMENT '0: 下线 1: 上线',
+  `create_time` datetime DEFAULT NULL COMMENT '创建时间',
+  `update_time` datetime DEFAULT NULL COMMENT '更新时间',
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='组合套餐表';
+
+CREATE TABLE IF NOT EXISTS `sms_full_reduction_gift` (
+  `id` bigint(20) NOT NULL AUTO_INCREMENT,
+  `name` varchar(100) DEFAULT NULL COMMENT '活动名称',
+  `full_amount` decimal(10,2) DEFAULT NULL COMMENT '满减门槛金额',
+  `gift_type` int(1) DEFAULT '0' COMMENT '0: 送优惠券 1: 送现金 2: 送礼品',
+  `gift_value` varchar(255) DEFAULT NULL COMMENT '赠品详情（券ID、金额或礼品名称）',
+  `status` int(1) DEFAULT '0' COMMENT '0: 未开始 1: 进行中 2: 已结束',
+  `start_time` datetime DEFAULT NULL COMMENT '开始时间',
+  `end_time` datetime DEFAULT NULL COMMENT '结束时间',
+  `create_time` datetime DEFAULT NULL COMMENT '创建时间',
+  `update_time` datetime DEFAULT NULL COMMENT '更新时间',
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='满减满赠表';
+
