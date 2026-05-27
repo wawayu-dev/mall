@@ -133,3 +133,14 @@ INSERT INTO `sms_combo_product` (`name`, `main_product_id`, `sub_product_ids`, `
 INSERT INTO `sms_full_reduction_gift` (`name`, `full_amount`, `gift_type`, `gift_value`, `status`, `start_time`, `end_time`, `create_time`, `update_time`) VALUES
 ('满1000送100元优惠券', 1000.00, 0, '满减券(ID:123)', 1, '2024-01-01 00:00:00', '2026-12-31 23:59:59', NOW(), NOW()),
 ('满5000送AirPods', 5000.00, 2, 'AirPods 第三代', 1, '2024-01-01 00:00:00', '2026-12-31 23:59:59', NOW(), NOW());
+
+-- 会员特权商品测试数据
+INSERT INTO `sms_member_privilege_product` (`product_id`, `member_level_id`, `privilege_price`, `status`) VALUES
+(1, 2, 299.00, 1),
+(2, 3, 199.00, 1),
+(3, 4, 99.00, 1);
+
+-- 积分商城测试数据 (假设 coupon_id=1 为优惠券，product_id=4 为实物礼品)
+INSERT INTO `sms_points_mall_product` (`type`, `item_id`, `points_required`, `stock`, `status`) VALUES
+(1, 1, 500, 100, 1),
+(0, 4, 2000, 50, 1);

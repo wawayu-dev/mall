@@ -398,3 +398,26 @@ CREATE TABLE IF NOT EXISTS `sms_full_reduction_gift` (
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='满减满赠表';
 
+
+-- 会员特权商品表
+CREATE TABLE IF NOT EXISTS `sms_member_privilege_product` (
+  `id` bigint(20) NOT NULL AUTO_INCREMENT,
+  `product_id` bigint(20) NOT NULL COMMENT '商品ID',
+  `member_level_id` bigint(20) NOT NULL COMMENT '允许购买的最低会员等级ID',
+  `privilege_price` decimal(10,2) DEFAULT NULL COMMENT '特权价格',
+  `status` int(1) DEFAULT '1' COMMENT '0->下线；1->上线',
+  `create_time` datetime DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='会员特权商品';
+
+-- 积分商城兑换项表
+CREATE TABLE IF NOT EXISTS `sms_points_mall_product` (
+  `id` bigint(20) NOT NULL AUTO_INCREMENT,
+  `type` int(1) NOT NULL COMMENT '类型：0->实物商品；1->优惠券',
+  `item_id` bigint(20) NOT NULL COMMENT '商品ID 或 优惠券ID',
+  `points_required` int(11) NOT NULL COMMENT '需要兑换的积分',
+  `stock` int(11) NOT NULL COMMENT '兑换库存',
+  `status` int(1) DEFAULT '1' COMMENT '状态：0->下线；1->上线',
+  `create_time` datetime DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='积分商城兑换项';

@@ -697,3 +697,30 @@
 - **请求 URL**: `http://localhost:8080/cart/clear`
 - **请求头**: `Authorization: Bearer <your_jwt_token>`
 - **响应说明**: 返回清空的商品数量。
+
+## 5. 会员专区与积分商城测试
+
+### 5.1 会员特权商品接口
+- **Controller**: `SmsMemberPrivilegeProductController`
+- **请求方式**: GET
+- **请求 URL**: `/marketing/privilege/list`
+- **Header**: `Authorization: Bearer <token>`
+- **请求参数**: 
+  - `pageNum` (可选，默认 1)
+  - `pageSize` (可选，默认 10)
+- **响应说明**: 返回当前会员对应等级可购买的特权商品列表，包含商品ID、特权价格等。
+
+### 5.2 积分商城兑换接口
+- **Controller**: `SmsPointsMallProductController`
+- **请求方式**: GET
+- **请求 URL**: `/marketing/points/list`
+- **请求参数**: 
+  - `type` (可选，0->实物商品；1->优惠券)
+  - `pageNum` (可选，默认 1)
+  - `pageSize` (可选，默认 10)
+- **响应说明**: 返回可供积分兑换的商品列表。
+
+- **请求方式**: POST
+- **请求 URL**: `/marketing/points/exchange/{mallProductId}`
+- **Header**: `Authorization: Bearer <token>`
+- **响应说明**: 兑换指定商品，扣减对应积分，发放优惠券或生成兑换记录，返回操作结果。
