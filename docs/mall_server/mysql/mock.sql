@@ -144,3 +144,12 @@ INSERT INTO `sms_member_privilege_product` (`product_id`, `member_level_id`, `pr
 INSERT INTO `sms_points_mall_product` (`type`, `item_id`, `points_required`, `stock`, `status`) VALUES
 (1, 1, 500, 100, 1),
 (0, 4, 2000, 50, 1);
+
+-- 小游戏配置表数据
+INSERT INTO `sms_game_config` (`game_type`, `prize_type`, `prize_name`, `prize_value`, `probability`, `total_stock`, `remain_stock`, `status`) VALUES 
+(1, 1, '全场包邮券', 'FREE_SHIPPING', 50.00, 1000, 1000, 1),
+(1, 4, '全场9折券', 'DISCOUNT_90', 30.00, 1000, 1000, 1),
+(2, 2, '100积分', '100', 40.00, 500, 500, 1),
+(2, 3, '精美抱枕', 'GIFT_01', 5.00, 50, 50, 1),
+(3, 2, '500积分', '500', 20.00, 200, 200, 1),
+(3, 3, 'iPhone 15', 'IPHONE_15', 0.10, 5, 5, 1);

@@ -724,3 +724,82 @@
 - **请求 URL**: `/marketing/points/exchange/{mallProductId}`
 - **Header**: `Authorization: Bearer <token>`
 - **响应说明**: 兑换指定商品，扣减对应积分，发放优惠券或生成兑换记录，返回操作结果。
+
+---
+
+## 6. 推广小游戏模块 (SmsGameController)
+
+> **⚠️ 注意：** 抽奖和获取记录接口需要在请求头中携带登录时获取到的 JWT Token。
+> **Header 配置**: `Authorization` : `Bearer {你的JWT_TOKEN}`
+
+### 6.1 参与抽奖 (摇一摇、刮刮卡、砸金蛋)
+- **所属 Controller**: `SmsGameController`
+- **请求方式**: `POST`
+- **请求 URL**: `http://localhost:8080/game/draw/{gameType}`
+- **请求参数**: 
+  - `gameType`: `1` (路径参数，1->摇一摇；2->刮刮卡；3->砸金蛋)
+- **响应说明**: 返回是否中奖以及奖品信息。摇一摇游戏(gameType=1)每个用户仅限参与一次。
+
+### 6.2 获取当前用户的中奖记录
+- **所属 Controller**: `SmsGameController`
+- **请求方式**: `GET`
+- **请求 URL**: `http://localhost:8080/game/records`
+- **请求参数**: 
+  - `pageNum`: `1` (可选)
+  - `pageSize`: `10` (可选)
+- **响应说明**: 返回当前登录用户的中奖记录列表。
+
+### 6.3 增加抽奖概率与奖品配置 (管理员/系统接口)
+- **所属 Controller**: `SmsGameController`
+- **请求方式**: `POST`
+- **请求 URL**: `http://localhost:8080/game/config`
+- **请求格式**: `application/json`
+- **请求体 (Body) 实例数据**:
+```json
+{
+  "gameType": 1,
+  "prizeType": 1,
+  "prizeName": "全场包邮券",
+  "prizeValue": "FREE_SHIPPING",
+  "probability": 20.0,
+  "totalStock": 100,
+  "remainStock": 100,
+  "status": 1
+}
+```
+
+### 6.4 获取指定游戏的配置
+- **所属 Controller**: `SmsGameController`
+- **请求方式**: `GET`
+- **请求 URL**: `http://localhost:8080/game/config/{gameType}`
+- **请求参数**:
+  - `gameType`: `1` (路径参数)
+- **响应说明**: 返回该游戏类型下所有的奖品配置列表。
+
+---
+
+## 7. 大数据接口支持 (BigDataController)
+
+### 7.1 接收前端用户行为埋点日志
+- **所属 Controller**: `BigDataController`
+- **请求方式**: `POST`
+- **请求 URL**: `http://localhost:8080/bigdata/behavior/upload`
+- **请求头**: `Authorization: Bearer <your_jwt_token>` (可选，未登录访客可不传)
+- **请求格式**: `application/json`
+- **请求体 (Body) 实例数据**:
+```json
+{
+  "behaviorType": 1,
+  "targetId": 1001,
+  "ip": "192.168.1.100",
+  "deviceId": "DEVICE_FINGERPRINT_XYZ"
+}
+```
+- **响应说明**: 返回成功后，该行为日志将被序列化为 JSON 格式并写入 Kafka 的 `user_behavior_logs` Topic 中。`memberId` 和 `timestamp` 会由后端自动补全。
+
+### 7.2 获取离线商品推荐结果
+- **所属 Controller**: `BigDataController`
+- **请求方式**: `GET`
+- **请求 URL**: `http://localhost:8080/bigdata/recommend`
+- **请求头**: `Authorization: Bearer <your_jwt_token>` (可选，未登录使用默认推荐)
+- **响应说明**: 后端从 Redis (Key格式为 `recommend:user:{memberId}`) 中获取预先计算好的离线推荐商品ID列表，然后查询数据库并过滤掉无库存的商品，最终在 20ms 内返回推荐的商品详情列表。
