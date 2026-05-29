@@ -34,8 +34,9 @@
 2. **补充逻辑**: 编写完整的 Service 业务逻辑和 Controller 接口，确保加入 JWT 解析和越权保护。
 3. **编写测试**: 编写完整的 Controller 单元测试。
 4. **运行验证**: 运行 `mvn test` 验证你刚写的测试用例。如果不通过，分析日志并修复直到通过。
-5. **更新文档**: 更新 `TODO.md` 和 `API_TEST_GUIDE.md`。
+5. **更新文档**: 更新 `ADMIN_TODO.md` 和 `API_TEST_ADMIN_GUIDE.md`。
 6. **回复用户**: 在对话中简明扼要地汇报你完成了哪些接口和文件修改。
+7.根据ADMIN_TODO.md和API_TEST_ADMIN_GUIDE.md去在mall-admin中完成相应前端的开发  
 
 ---
 > 提示：保持代码的整洁，不要破坏现有的代码风格，遵循已有的导入和注解习惯。

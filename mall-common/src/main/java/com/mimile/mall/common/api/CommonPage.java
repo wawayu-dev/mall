@@ -12,6 +12,16 @@ public class CommonPage<T> {
     private Long total;
     private List<T> list;
 
+    public static <T> CommonPage<T> restPage(List<T> list, Long total, Integer pageNum, Integer pageSize) {
+        CommonPage<T> result = new CommonPage<T>();
+        result.setPageNum(pageNum);
+        result.setPageSize(pageSize);
+        result.setTotal(total);
+        result.setTotalPage(total == null ? 0 : (int) Math.ceil((double) total / pageSize));
+        result.setList(list);
+        return result;
+    }
+
     public Integer getPageNum() { return pageNum; }
     public void setPageNum(Integer pageNum) { this.pageNum = pageNum; }
     public Integer getPageSize() { return pageSize; }

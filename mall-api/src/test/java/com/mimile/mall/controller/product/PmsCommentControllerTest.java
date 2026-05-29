@@ -36,6 +36,9 @@ class PmsCommentControllerTest {
     @MockBean
     private UmsMemberService memberService;
 
+    @MockBean
+    private io.minio.MinioClient minioClient;
+
     @Test
     void testAddComment() throws Exception {
         UmsMember member = new UmsMember();

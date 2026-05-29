@@ -1,3 +1,7 @@
+-- ====================== 数据库字符集、连接配置（防止中文乱码） ======================
+SET NAMES utf8mb4;
+SET FOREIGN_KEY_CHECKS = 0;
+
 -- ====================== 1. 买家会员系统 (UMS) 测试数据 ======================
 -- 会员等级表（5个等级：银米、金米、白金米、钻石米、至尊钻石米）
 INSERT INTO `ums_member_level` (`name`, `growth_point`, `discount`, `default_status`, `free_freight_point`, `comment_growth_point`, `priviledge_free_freight`, `priviledge_sign_in`, `priviledge_comment`, `priviledge_promotion`, `priviledge_member_price`, `priviledge_birthday`, `note`) VALUES

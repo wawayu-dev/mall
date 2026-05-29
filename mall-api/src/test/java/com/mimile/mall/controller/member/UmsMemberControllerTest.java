@@ -26,6 +26,9 @@ class UmsMemberControllerTest {
     @MockBean
     private UmsMemberService memberService;
 
+    @MockBean
+    private io.minio.MinioClient minioClient;
+
     @Autowired
     private ObjectMapper objectMapper;
 
@@ -113,10 +116,11 @@ class UmsMemberControllerTest {
 
     @Test
     void testUploadAvatar() throws Exception {
-        mockMvc.perform(post("/member/avatar"))
+        org.springframework.mock.web.MockMultipartFile file = new org.springframework.mock.web.MockMultipartFile("file", "test.jpg", "image/jpeg", "test image content".getBytes());
+
+        mockMvc.perform(multipart("/member/avatar").file(file))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value(200))
-                .andExpect(jsonPath("$.message").value("头像上传成功"))
-                .andExpect(jsonPath("$.data").value("https://example.com/avatar/mock-avatar.png"));
+                .andExpect(jsonPath("$.message").value("头像上传成功"));
     }
 }

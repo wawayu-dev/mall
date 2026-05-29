@@ -803,3 +803,34 @@
 - **请求 URL**: `http://localhost:8080/bigdata/recommend`
 - **请求头**: `Authorization: Bearer <your_jwt_token>` (可选，未登录使用默认推荐)
 - **响应说明**: 后端从 Redis (Key格式为 `recommend:user:{memberId}`) 中获取预先计算好的离线推荐商品ID列表，然后查询数据库并过滤掉无库存的商品，最终在 20ms 内返回推荐的商品详情列表。
+
+---
+
+## 8. 后台管理接口 (Admin)
+
+### 8.1 会员信息与财务管理 (AdminMemberController)
+- **获取会员列表**: `GET /admin/member/list` (可传 `keyword`, `pageNum`, `pageSize`)
+- **修改会员余额**: `POST /admin/member/updateBalance/{id}` (需传 `amount`, `note`)
+- **修改会员积分**: `POST /admin/member/updateIntegration/{id}` (需传 `amount`, `note`)
+- **获取余额记录**: `GET /admin/member/balanceLog/{id}`
+- **获取积分记录**: `GET /admin/member/integrationLog/{id}`
+
+### 8.2 第三方店铺管理 (AdminShopController)
+- **获取店铺列表**: `GET /admin/shop/list` (可传 `keyword`, `status`)
+- **审核修改店铺状态**: `POST /admin/shop/updateStatus/{id}` (需传 `status`)
+
+### 8.3 资产管理 - 优惠券与礼品卡 (AdminAssetController)
+- **获取优惠券列表**: `GET /admin/asset/coupon/list`
+- **创建优惠券**: `POST /admin/asset/coupon/create`
+- **修改优惠券**: `POST /admin/asset/coupon/update/{id}`
+- **删除优惠券**: `POST /admin/asset/coupon/delete/{id}`
+- **获取礼品卡列表**: `GET /admin/asset/giftCard/list`
+- **创建礼品卡**: `POST /admin/asset/giftCard/create`
+- **删除礼品卡**: `POST /admin/asset/giftCard/delete/{id}`
+
+### 8.4 互动管理 - 站内信与评论审核 (AdminInteractionController)
+- **发送站内信**: `POST /admin/interaction/message/send` (Body 传 `title`, `content`, `memberId`)
+- **获取评论列表**: `GET /admin/interaction/comment/list`
+- **审核评论(显示/隐藏)**: `POST /admin/interaction/comment/updateStatus/{id}` (需传 `showStatus`)
+- **删除评论**: `POST /admin/interaction/comment/delete/{id}`
+

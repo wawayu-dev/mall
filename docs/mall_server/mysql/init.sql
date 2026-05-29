@@ -423,12 +423,18 @@ CREATE TABLE IF NOT EXISTS `sms_points_mall_product` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='积分商城兑换项';
 
 -- 游戏配置表
-CREATE TABLE IF NOT EXISTS \`sms_game_config\` (
-  \`id\` bigint(20) NOT NULL AUTO_INCREMENT,
-  \`game_type\` int(1) DEFAULT '0' COMMENT '游戏类型：1-摇一摇，2-刮刮卡，3-砸金蛋',
-  \`prize_type\` int(1) DEFAULT '0' COMMENT '奖品类型：1-优惠券，2-积分，3-实物/包邮，4-折扣',
-  \`prize_name\` varchar(100) DEFAULT NULL COMMENT '奖品名称',
-  \`prize_value\` varchar(100) DEFAULT NULL COMMENT '奖品值',
-  \`probability\` decimal(10,2) DEFAULT '0.00' COMMENT '中奖概率',
-  \`total_stock\` int(11) DEFAULT '0' COMMENT '总库存',
-  \`remain_stock\` int(11) DEFAULT '0' COMMENT '剩余库存',
+CREATE TABLE IF NOT EXISTS `sms_game_config` (
+  `id` bigint(20) NOT NULL AUTO_INCREMENT,
+  `game_type` int(1) DEFAULT '0' COMMENT '游戏类型：1-摇一摇，2-刮刮卡，3-砸金蛋',
+  `prize_type` int(1) DEFAULT '0' COMMENT '奖品类型：1-优惠券，2-积分，3-实物/包邮，4-折扣',
+  `prize_name` varchar(100) DEFAULT NULL COMMENT '奖品名称',
+  `prize_value` varchar(100) DEFAULT NULL COMMENT '奖品值',
+  `probability` decimal(10,2) DEFAULT '0.00' COMMENT '中奖概率',
+  `total_stock` int(11) DEFAULT '0' COMMENT '总库存',
+  `remain_stock` int(11) DEFAULT '0' COMMENT '剩余库存',
+  `status` int(1) DEFAULT '1' COMMENT '状态：0-停用，1-启用',
+  `create_time` datetime DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `update_time` datetime DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='游戏配置表';
+

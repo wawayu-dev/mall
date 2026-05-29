@@ -10,7 +10,10 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
-
+import io.minio.MinioClient;
+import io.minio.PutObjectArgs;
+import org.springframework.beans.factory.annotation.Value;
+import java.io.InputStream;
 import java.util.List;
 import java.util.UUID;
 
@@ -22,6 +25,13 @@ public class PmsCommentController {
 
     private final PmsCommentService commentService;
     private final UmsMemberService memberService;
+    private final MinioClient minioClient;
+
+    @Value("${mall.minio.bucket-name}")
+    private String bucketName;
+
+    @Value("${mall.minio.endpoint}")
+    private String endpoint;
 
     @Operation(summary = "添加商品评价 (并赠送积分)")
     @PostMapping("/add")
@@ -51,8 +61,24 @@ public class PmsCommentController {
                                           @RequestHeader("Authorization") String token) {
         // 鉴权
         memberService.getCurrentMember(token);
-        // TODO: 接入阿里云OSS或MinIO，此处Mock返回图片URL
-        String mockUrl = "https://mock-oss.com/img/" + UUID.randomUUID().toString() + ".jpg";
-        return CommonResult.success(mockUrl, "图片上传成功");
+        try {
+            String filename = file.getOriginalFilename();
+            String extension = filename != null && filename.contains(".") ? filename.substring(filename.lastIndexOf(".")) : ".jpg";
+            String objectName = "comment/" + UUID.randomUUID().toString().replace("-", "") + extension;
+
+            InputStream inputStream = file.getInputStream();
+            minioClient.putObject(PutObjectArgs.builder()
+                    .bucket(bucketName)
+                    .object(objectName)
+                    .stream(inputStream, file.getSize(), -1)
+                    .contentType(file.getContentType())
+                    .build());
+
+            String url = endpoint + "/" + bucketName + "/" + objectName;
+            return CommonResult.success(url, "图片上传成功");
+        } catch (Exception e) {
+            e.printStackTrace();
+            return CommonResult.failed("图片上传失败: " + e.getMessage());
+        }
     }
 }
