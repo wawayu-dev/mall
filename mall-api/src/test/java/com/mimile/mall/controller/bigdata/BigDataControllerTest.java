@@ -3,6 +3,7 @@ package com.mimile.mall.controller.bigdata;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.mimile.mall.bigdata.BigDataRecommendEvaluator;
 import com.mimile.mall.entity.member.UmsMember;
 import com.mimile.mall.entity.product.PmsProduct;
 import com.mimile.mall.service.member.UmsMemberService;
@@ -61,6 +62,9 @@ public class BigDataControllerTest {
 
     @MockBean
     private PmsProductService productService;
+
+    @MockBean
+    private BigDataRecommendEvaluator recommendEvaluator;
 
     @Autowired
     private ObjectMapper objectMapper;

@@ -5,6 +5,7 @@ import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.mimile.mall.bigdata.BigDataRecommendEvaluator;
 import com.mimile.mall.common.api.CommonResult;
 import com.mimile.mall.entity.member.UmsMember;
 import com.mimile.mall.entity.order.OmsCartItem;
@@ -56,6 +57,9 @@ public class BigDataController {
     private OmsCartItemService cartItemService;
 
     @Autowired
+    private BigDataRecommendEvaluator recommendEvaluator;
+
+    @Autowired
     private ObjectMapper objectMapper;
 
     private static final String TOPIC_BEHAVIOR_RAW = "mall_behavior_raw";
@@ -66,6 +70,7 @@ public class BigDataController {
     private static final String REDIS_DEVICE_RECENT_KEY_PREFIX = "bigdata:device:recent:";
     private static final String REDIS_ITEM_SIM_KEY_PREFIX = "recommend:item:";
     private static final String REDIS_ALSO_VIEWED_KEY_PREFIX = "recommend:also_viewed:";
+    private static final String REDIS_RECOMMEND_MODE_KEY = "bigdata:rec:mode";
 
     @Operation(summary = "接收前端用户行为埋点日志")
     @PostMapping("/behavior/upload")
@@ -266,6 +271,16 @@ public class BigDataController {
                                                               @RequestHeader(value = "X-Device-Id", required = false) String deviceId,
                                                               @RequestParam(value = "count", required = false, defaultValue = "8") Integer count) {
         int limit = count == null || count <= 0 ? 8 : Math.min(count, 50);
+
+        String mode = "";
+        try {
+            mode = stringRedisTemplate.opsForValue().get(REDIS_RECOMMEND_MODE_KEY);
+        } catch (Exception ignored) {
+        }
+        if ("hot".equalsIgnoreCase(mode)) {
+            return CommonResult.success(loadProductsOrdered(hotProductIds(limit * 2), limit));
+        }
+
         Long memberId = resolveMemberId(token);
 
         List<Long> productIds = new ArrayList<>();
@@ -286,6 +301,52 @@ public class BigDataController {
         }
 
         return CommonResult.success(loadProductsOrdered(productIds, limit));
+    }
+
+    @Operation(summary = "获取当前推荐模式（cf/hot）")
+    @GetMapping("/recommend/mode")
+    public CommonResult<String> getRecommendMode() {
+        try {
+            String mode = stringRedisTemplate.opsForValue().get(REDIS_RECOMMEND_MODE_KEY);
+            if (mode == null || mode.isBlank()) mode = "cf";
+            return CommonResult.success(mode);
+        } catch (Exception ignored) {
+            return CommonResult.success("cf");
+        }
+    }
+
+    @Operation(summary = "设置推荐模式（用于回滚）")
+    @PostMapping("/recommend/mode")
+    public CommonResult<Boolean> setRecommendMode(@RequestParam("mode") String mode) {
+        String v = mode == null ? "" : mode.trim().toLowerCase();
+        if (!v.equals("cf") && !v.equals("hot")) {
+            return CommonResult.failed("mode 只支持 cf/hot");
+        }
+        try {
+            if (v.equals("cf")) {
+                stringRedisTemplate.delete(REDIS_RECOMMEND_MODE_KEY);
+            } else {
+                stringRedisTemplate.opsForValue().set(REDIS_RECOMMEND_MODE_KEY, v);
+            }
+        } catch (Exception ignored) {
+        }
+        return CommonResult.success(true);
+    }
+
+    @Operation(summary = "获取最近一次推荐评估结果")
+    @GetMapping("/recommend/eval")
+    public CommonResult<BigDataRecommendEvaluator.EvalResult> getRecommendEval(@RequestParam(value = "k", required = false, defaultValue = "10") Integer k) {
+        BigDataRecommendEvaluator.EvalResult last = recommendEvaluator.loadLast();
+        if (last == null || (k != null && k > 0 && last.k() != Math.min(k, 50))) {
+            last = recommendEvaluator.evalAndPersist(k == null ? 10 : k);
+        }
+        return CommonResult.success(last);
+    }
+
+    @Operation(summary = "手动触发一次推荐评估")
+    @PostMapping("/recommend/eval/run")
+    public CommonResult<BigDataRecommendEvaluator.EvalResult> runRecommendEval(@RequestParam(value = "k", required = false, defaultValue = "10") Integer k) {
+        return CommonResult.success(recommendEvaluator.evalAndPersist(k == null ? 10 : k));
     }
 
     @Operation(summary = "浏览该商品的用户同时浏览了（also-viewed）")

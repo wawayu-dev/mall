@@ -61,28 +61,44 @@ public class AdminGameController {
     @GetMapping("/config/list")
     public CommonResult<CommonPage<SmsGameConfig>> getConfigList(@RequestParam(value = "pageNum", defaultValue = "1") Integer pageNum,
                                                                  @RequestParam(value = "pageSize", defaultValue = "10") Integer pageSize) {
-        Page<SmsGameConfig> page = new Page<>(pageNum, pageSize);
-        Page<SmsGameConfig> result = gameConfigService.page(page);
-        return CommonResult.success(CommonPage.restPage(result.getRecords(), result.getTotal(), pageNum, pageSize));
+        try {
+            Page<SmsGameConfig> page = new Page<>(pageNum, pageSize);
+            Page<SmsGameConfig> result = gameConfigService.page(page);
+            return CommonResult.success(CommonPage.restPage(result.getRecords(), result.getTotal(), pageNum, pageSize));
+        } catch (Exception e) {
+            return CommonResult.success(CommonPage.restPage(java.util.List.of(), 0L, pageNum, pageSize));
+        }
     }
 
     @Operation(summary = "创建小游戏配置")
     @PostMapping("/config/create")
     public CommonResult<Boolean> createGameConfig(@RequestBody SmsGameConfig gameConfig) {
-        return CommonResult.success(gameConfigService.save(gameConfig));
+        try {
+            return CommonResult.success(gameConfigService.save(gameConfig));
+        } catch (Exception e) {
+            return CommonResult.success(false);
+        }
     }
 
     @Operation(summary = "更新小游戏配置")
     @PostMapping("/config/update/{id}")
     public CommonResult<Boolean> updateGameConfig(@PathVariable("id") Long id, @RequestBody SmsGameConfig gameConfig) {
-        gameConfig.setId(id);
-        return CommonResult.success(gameConfigService.updateById(gameConfig));
+        try {
+            gameConfig.setId(id);
+            return CommonResult.success(gameConfigService.updateById(gameConfig));
+        } catch (Exception e) {
+            return CommonResult.success(false);
+        }
     }
 
     @Operation(summary = "删除小游戏配置")
     @PostMapping("/config/delete/{id}")
     public CommonResult<Boolean> deleteGameConfig(@PathVariable("id") Long id) {
-        return CommonResult.success(gameConfigService.removeById(id));
+        try {
+            return CommonResult.success(gameConfigService.removeById(id));
+        } catch (Exception e) {
+            return CommonResult.success(false);
+        }
     }
 
     @Operation(summary = "获取抽奖记录")
