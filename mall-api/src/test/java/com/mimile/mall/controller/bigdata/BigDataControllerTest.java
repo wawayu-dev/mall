@@ -1,7 +1,8 @@
 package com.mimile.mall.controller.bigdata;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.mimile.mall.common.api.UserBehaviorDTO;
+import com.fasterxml.jackson.databind.node.ArrayNode;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.mimile.mall.entity.member.UmsMember;
 import com.mimile.mall.entity.product.PmsProduct;
 import com.mimile.mall.service.member.UmsMemberService;
@@ -18,10 +19,15 @@ import org.springframework.http.MediaType;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 
+import java.time.Duration;
 import java.util.Arrays;
+import java.util.concurrent.CompletableFuture;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -61,16 +67,21 @@ public class BigDataControllerTest {
 
         Mockito.when(memberService.getCurrentMember(any(String.class))).thenReturn(testMember);
         Mockito.when(stringRedisTemplate.opsForValue()).thenReturn(valueOperations);
+        Mockito.when(valueOperations.setIfAbsent(anyString(), anyString(), any(Duration.class))).thenReturn(true);
     }
 
     @Test
     void uploadBehaviorTest() throws Exception {
-        UserBehaviorDTO dto = new UserBehaviorDTO();
-        dto.setBehaviorType(1);
-        dto.setTargetId(1001L);
+        ObjectNode dto = objectMapper.createObjectNode();
+        dto.put("eventId", "evt-1");
+        dto.put("eventType", "page_view");
+        dto.put("behaviorType", 1);
+        dto.put("targetId", 1001L);
+        dto.put("deviceId", "dev-1");
 
         // mock kafka send
-        Mockito.when(kafkaTemplate.send(any(String.class), any(String.class))).thenReturn(null);
+        Mockito.when(kafkaTemplate.send(anyString(), anyString(), anyString()))
+                .thenReturn(CompletableFuture.completedFuture(null));
 
         mockMvc.perform(post("/bigdata/behavior/upload")
                 .header("Authorization", "Bearer test-token")
@@ -79,6 +90,37 @@ public class BigDataControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value(200))
                 .andExpect(jsonPath("$.data").value(true));
+
+        verify(kafkaTemplate, times(1)).send(eq("mall_behavior_raw"), anyString(), anyString());
+    }
+
+    @Test
+    void uploadBehaviorBatchTest() throws Exception {
+        ArrayNode arr = objectMapper.createArrayNode();
+        ObjectNode e1 = objectMapper.createObjectNode();
+        e1.put("eventId", "evt-2");
+        e1.put("eventType", "product_click");
+        e1.put("targetId", 1001L);
+        e1.put("deviceId", "dev-1");
+        ObjectNode e2 = objectMapper.createObjectNode();
+        e2.put("eventId", "evt-3");
+        e2.put("eventType", "add_to_cart");
+        e2.put("targetId", 1001L);
+        e2.put("deviceId", "dev-1");
+        arr.add(e1);
+        arr.add(e2);
+
+        Mockito.when(kafkaTemplate.send(anyString(), anyString(), anyString()))
+                .thenReturn(CompletableFuture.completedFuture(null));
+
+        mockMvc.perform(post("/bigdata/behavior/upload")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(arr)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value(200))
+                .andExpect(jsonPath("$.data").value(true));
+
+        verify(kafkaTemplate, times(2)).send(eq("mall_behavior_raw"), anyString(), anyString());
     }
 
     @Test
