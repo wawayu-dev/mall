@@ -7,7 +7,9 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.mimile.mall.common.api.CommonResult;
 import com.mimile.mall.entity.member.UmsMember;
+import com.mimile.mall.entity.order.OmsCartItem;
 import com.mimile.mall.entity.product.PmsProduct;
+import com.mimile.mall.service.order.OmsCartItemService;
 import com.mimile.mall.service.member.UmsMemberService;
 import com.mimile.mall.service.product.PmsProductService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -23,8 +25,13 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 import java.time.Duration;
+import java.util.Comparator;
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -46,12 +53,19 @@ public class BigDataController {
     private PmsProductService productService;
 
     @Autowired
+    private OmsCartItemService cartItemService;
+
+    @Autowired
     private ObjectMapper objectMapper;
 
     private static final String TOPIC_BEHAVIOR_RAW = "mall_behavior_raw";
     private static final String REDIS_RECOMMEND_KEY_PREFIX = "recommend:user:";
     private static final String REDIS_EVENT_DEDUP_KEY_PREFIX = "bigdata:dedup:event:";
     private static final String FALLBACK_LOG_FILE = "logs/bigdata_kafka_fallback.log";
+    private static final String REDIS_USER_RECENT_KEY_PREFIX = "bigdata:user:recent:";
+    private static final String REDIS_DEVICE_RECENT_KEY_PREFIX = "bigdata:device:recent:";
+    private static final String REDIS_ITEM_SIM_KEY_PREFIX = "recommend:item:";
+    private static final String REDIS_ALSO_VIEWED_KEY_PREFIX = "recommend:also_viewed:";
 
     @Operation(summary = "接收前端用户行为埋点日志")
     @PostMapping("/behavior/upload")
@@ -140,6 +154,16 @@ public class BigDataController {
             }
             if (eventType.isEmpty() && event.path("behaviorType").asInt(0) <= 0) {
                 continue;
+            }
+
+            long targetId = safeLong(event.get("targetId"));
+            int behaviorType = event.path("behaviorType").asInt(0);
+            if (targetId > 0 && (behaviorType == 1 || behaviorType == 2 || behaviorType == 3 || behaviorType == 5)) {
+                appendRecentProduct(REDIS_DEVICE_RECENT_KEY_PREFIX + deviceId, targetId);
+                long memberId = event.path("memberId").asLong(0);
+                if (memberId > 0) {
+                    appendRecentProduct(REDIS_USER_RECENT_KEY_PREFIX + memberId, targetId);
+                }
             }
 
             try {
@@ -238,43 +262,236 @@ public class BigDataController {
 
     @Operation(summary = "获取离线商品推荐结果")
     @GetMapping("/recommend")
-    public CommonResult<List<PmsProduct>> getRecommendProducts(@RequestHeader(value = "Authorization", required = false) String token) {
-        Long memberId = 0L; // 默认0表示未登录访客
-        if (token != null && !token.isEmpty()) {
-            try {
-                UmsMember member = memberService.getCurrentMember(token);
-                if (member != null) {
-                    memberId = member.getId();
-                }
-            } catch (Exception e) {
-                // 忽略异常
-            }
-        }
+    public CommonResult<List<PmsProduct>> getRecommendProducts(@RequestHeader(value = "Authorization", required = false) String token,
+                                                              @RequestHeader(value = "X-Device-Id", required = false) String deviceId,
+                                                              @RequestParam(value = "count", required = false, defaultValue = "8") Integer count) {
+        int limit = count == null || count <= 0 ? 8 : Math.min(count, 50);
+        Long memberId = resolveMemberId(token);
 
-        String redisKey = REDIS_RECOMMEND_KEY_PREFIX + memberId;
-        String recommendJson = stringRedisTemplate.opsForValue().get(redisKey);
-        
         List<Long> productIds = new ArrayList<>();
-        if (recommendJson != null && !recommendJson.isEmpty()) {
-            try {
-                productIds = objectMapper.readValue(recommendJson, new TypeReference<List<Long>>() {});
-            } catch (JsonProcessingException e) {
-                // 解析失败
-            }
+        if (memberId != null && memberId > 0) {
+            productIds = readIdListFromRedis(REDIS_RECOMMEND_KEY_PREFIX + memberId);
         }
 
-        // 如果没有个性化推荐结果，可以给一个默认的推荐列表或者热卖商品列表
+        if (productIds.isEmpty() && deviceId != null && !deviceId.isBlank()) {
+            productIds = recommendFromRecent(REDIS_DEVICE_RECENT_KEY_PREFIX + deviceId, limit);
+        }
+
         if (productIds.isEmpty()) {
-            // 这里可以回退到热卖商品，暂时固定返回空或默认配置
+            productIds = readIdListFromRedis(REDIS_RECOMMEND_KEY_PREFIX + 0L);
+        }
+
+        if (productIds.isEmpty()) {
+            productIds = hotProductIds(limit * 2);
+        }
+
+        return CommonResult.success(loadProductsOrdered(productIds, limit));
+    }
+
+    @Operation(summary = "浏览该商品的用户同时浏览了（also-viewed）")
+    @GetMapping("/recommend/also-viewed")
+    public CommonResult<List<PmsProduct>> alsoViewed(@RequestParam("productId") Long productId,
+                                                    @RequestParam(value = "count", required = false, defaultValue = "8") Integer count) {
+        int limit = count == null || count <= 0 ? 8 : Math.min(count, 50);
+        if (productId == null || productId <= 0) {
             return CommonResult.success(new ArrayList<>());
         }
 
-        // 批量查询商品信息，并过滤出有库存的商品
-        List<PmsProduct> recommendProducts = productService.listByIds(productIds);
-        List<PmsProduct> result = recommendProducts.stream()
-                .filter(p -> p.getStock() != null && p.getStock() > 0)
-                .collect(Collectors.toList());
+        List<Long> ids = readIdListFromRedis(REDIS_ALSO_VIEWED_KEY_PREFIX + productId);
+        if (ids.isEmpty()) {
+            ids = readIdListFromRedis(REDIS_ITEM_SIM_KEY_PREFIX + productId);
+        }
+        if (ids.isEmpty()) {
+            ids = hotProductIds(limit * 2);
+        }
 
-        return CommonResult.success(result);
+        return CommonResult.success(loadProductsOrdered(ids, limit));
+    }
+
+    @Operation(summary = "根据购物车中的商品推荐商品")
+    @GetMapping("/recommend/by-cart")
+    public CommonResult<List<PmsProduct>> recommendByCart(@RequestHeader(value = "Authorization", required = false) String token,
+                                                         @RequestParam(value = "count", required = false, defaultValue = "8") Integer count) {
+        int limit = count == null || count <= 0 ? 8 : Math.min(count, 50);
+        Long memberId = resolveMemberId(token);
+        if (memberId == null || memberId <= 0) {
+            return CommonResult.success(loadProductsOrdered(hotProductIds(limit * 2), limit));
+        }
+
+        List<OmsCartItem> cartItems = cartItemService.list(memberId);
+        if (cartItems == null || cartItems.isEmpty()) {
+            return CommonResult.success(loadProductsOrdered(hotProductIds(limit * 2), limit));
+        }
+
+        Set<Long> seed = cartItems.stream()
+                .map(OmsCartItem::getProductId)
+                .filter(id -> id != null && id > 0)
+                .collect(Collectors.toSet());
+        if (seed.isEmpty()) {
+            return CommonResult.success(loadProductsOrdered(hotProductIds(limit * 2), limit));
+        }
+
+        Map<Long, Double> scores = new HashMap<>();
+        for (OmsCartItem item : cartItems) {
+            Long pid = item.getProductId();
+            if (pid == null || pid <= 0) continue;
+            int qty = item.getQuantity() == null || item.getQuantity() <= 0 ? 1 : item.getQuantity();
+
+            List<Long> sim = readIdListFromRedis(REDIS_ITEM_SIM_KEY_PREFIX + pid);
+            for (int i = 0; i < sim.size() && i < 50; i++) {
+                long cand = sim.get(i);
+                if (seed.contains(cand)) continue;
+                double w = (1.0 / (i + 1)) * Math.min(5, qty);
+                scores.merge(cand, w, Double::sum);
+            }
+        }
+
+        List<Long> ids = scores.entrySet().stream()
+                .sorted(Map.Entry.<Long, Double>comparingByValue(Comparator.reverseOrder()))
+                .map(Map.Entry::getKey)
+                .toList();
+
+        if (ids.isEmpty()) {
+            ids = hotProductIds(limit * 2);
+        }
+
+        return CommonResult.success(loadProductsOrdered(ids, limit));
+    }
+
+    private Long resolveMemberId(String token) {
+        if (token == null || token.isEmpty()) return 0L;
+        try {
+            UmsMember member = memberService.getCurrentMember(token);
+            if (member != null && member.getId() != null) {
+                return member.getId();
+            }
+        } catch (Exception ignored) {
+        }
+        return 0L;
+    }
+
+    private void appendRecentProduct(String key, long productId) {
+        try {
+            String value = String.valueOf(productId);
+            stringRedisTemplate.opsForList().leftPush(key, value);
+            stringRedisTemplate.opsForList().trim(key, 0, 49);
+            stringRedisTemplate.expire(key, Duration.ofDays(7));
+        } catch (Exception ignored) {
+        }
+    }
+
+    private long safeLong(JsonNode node) {
+        if (node == null || node.isNull()) return 0L;
+        if (node.isNumber()) return node.asLong(0);
+        String s = node.asText("");
+        if (s == null || s.isBlank()) return 0L;
+        try {
+            return Long.parseLong(s.trim());
+        } catch (Exception ignored) {
+            return 0L;
+        }
+    }
+
+    private List<Long> readIdListFromRedis(String key) {
+        try {
+            String json = stringRedisTemplate.opsForValue().get(key);
+            if (json == null || json.isEmpty()) return new ArrayList<>();
+            return objectMapper.readValue(json, new TypeReference<List<Long>>() {});
+        } catch (Exception ignored) {
+            return new ArrayList<>();
+        }
+    }
+
+    private List<Long> recommendFromRecent(String recentKey, int limit) {
+        List<String> recent = new ArrayList<>();
+        try {
+            List<String> raw = stringRedisTemplate.opsForList().range(recentKey, 0, 49);
+            if (raw != null) {
+                recent.addAll(raw);
+            }
+        } catch (Exception ignored) {
+        }
+
+        if (recent.isEmpty()) return new ArrayList<>();
+
+        List<Long> seeds = new ArrayList<>();
+        Set<Long> seedSet = new HashSet<>();
+        for (String s : recent) {
+            if (s == null || s.isBlank()) continue;
+            try {
+                long pid = Long.parseLong(s.trim());
+                if (pid > 0 && seedSet.add(pid)) {
+                    seeds.add(pid);
+                }
+            } catch (Exception ignored) {
+            }
+        }
+        if (seeds.isEmpty()) return new ArrayList<>();
+
+        Map<Long, Double> scores = new HashMap<>();
+        for (int seedIdx = 0; seedIdx < seeds.size() && seedIdx < 20; seedIdx++) {
+            long seed = seeds.get(seedIdx);
+            double recencyW = 1.0 / (seedIdx + 1);
+
+            List<Long> sim = readIdListFromRedis(REDIS_ITEM_SIM_KEY_PREFIX + seed);
+            for (int i = 0; i < sim.size() && i < 50; i++) {
+                long cand = sim.get(i);
+                if (seedSet.contains(cand)) continue;
+                double w = (1.0 / (i + 1)) * recencyW;
+                scores.merge(cand, w, Double::sum);
+            }
+        }
+
+        return scores.entrySet().stream()
+                .sorted(Map.Entry.<Long, Double>comparingByValue(Comparator.reverseOrder()))
+                .limit(limit * 5L)
+                .map(Map.Entry::getKey)
+                .toList();
+    }
+
+    private List<Long> hotProductIds(int count) {
+        try {
+            int size = Math.max(1, Math.min(count, 100));
+            return productService.listHot(1, size).getList().stream()
+                    .filter(p -> p.getId() != null)
+                    .filter(p -> p.getPublishStatus() != null && p.getPublishStatus() == 1)
+                    .filter(p -> p.getStock() != null && p.getStock() > 0)
+                    .map(PmsProduct::getId)
+                    .toList();
+        } catch (Exception ignored) {
+            return new ArrayList<>();
+        }
+    }
+
+    private List<PmsProduct> loadProductsOrdered(List<Long> ids, int limit) {
+        if (ids == null || ids.isEmpty()) return new ArrayList<>();
+
+        List<Long> unique = new ArrayList<>();
+        Set<Long> seen = new HashSet<>();
+        for (Long id : ids) {
+            if (id == null || id <= 0) continue;
+            if (seen.add(id)) unique.add(id);
+            if (unique.size() >= limit * 3) break;
+        }
+        if (unique.isEmpty()) return new ArrayList<>();
+
+        List<PmsProduct> products = productService.listByIds(unique);
+        Map<Long, PmsProduct> map = new HashMap<>();
+        for (PmsProduct p : products) {
+            if (p != null && p.getId() != null) {
+                map.put(p.getId(), p);
+            }
+        }
+
+        List<PmsProduct> result = new ArrayList<>();
+        for (Long id : unique) {
+            PmsProduct p = map.get(id);
+            if (p == null) continue;
+            if (p.getPublishStatus() == null || p.getPublishStatus() != 1) continue;
+            if (p.getStock() == null || p.getStock() <= 0) continue;
+            result.add(p);
+            if (result.size() >= limit) break;
+        }
+        return result;
     }
 }

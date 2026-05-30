@@ -6,6 +6,7 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.mimile.mall.entity.member.UmsMember;
 import com.mimile.mall.entity.product.PmsProduct;
 import com.mimile.mall.service.member.UmsMemberService;
+import com.mimile.mall.service.order.OmsCartItemService;
 import com.mimile.mall.service.product.PmsProductService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -14,6 +15,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.data.redis.core.ListOperations;
 import org.springframework.data.redis.core.ValueOperations;
 import org.springframework.http.MediaType;
 import org.springframework.kafka.core.KafkaTemplate;
@@ -49,7 +51,13 @@ public class BigDataControllerTest {
     private ValueOperations<String, String> valueOperations;
 
     @MockBean
+    private ListOperations<String, String> listOperations;
+
+    @MockBean
     private UmsMemberService memberService;
+
+    @MockBean
+    private OmsCartItemService cartItemService;
 
     @MockBean
     private PmsProductService productService;
@@ -67,6 +75,7 @@ public class BigDataControllerTest {
 
         Mockito.when(memberService.getCurrentMember(any(String.class))).thenReturn(testMember);
         Mockito.when(stringRedisTemplate.opsForValue()).thenReturn(valueOperations);
+        Mockito.when(stringRedisTemplate.opsForList()).thenReturn(listOperations);
         Mockito.when(valueOperations.setIfAbsent(anyString(), anyString(), any(Duration.class))).thenReturn(true);
     }
 
@@ -131,10 +140,12 @@ public class BigDataControllerTest {
         // mock products
         PmsProduct p1 = new PmsProduct();
         p1.setId(1001L);
+        p1.setPublishStatus(1);
         p1.setStock(10); // 有库存
 
         PmsProduct p2 = new PmsProduct();
         p2.setId(1002L);
+        p2.setPublishStatus(1);
         p2.setStock(0); // 无库存，应该被过滤
 
         Mockito.when(productService.listByIds(any())).thenReturn(Arrays.asList(p1, p2));

@@ -1,5 +1,3 @@
-version: '3.8'
-
 services:
   mysql:
     image: mysql:8.0
@@ -65,7 +63,7 @@ services:
     restart: "no"
 
   spark-master:
-    image: bitnami/spark:3.5.1
+    image: apache/spark:3.5.1
     container_name: mall-spark-master
     ports:
       - "7077:7077"
@@ -82,7 +80,7 @@ services:
     restart: always
 
   spark-worker:
-    image: bitnami/spark:3.5.1
+    image: apache/spark:3.5.1
     container_name: mall-spark-worker
     depends_on:
       - spark-master
@@ -101,7 +99,7 @@ services:
     restart: always
 
   spark-etl:
-    image: bitnami/spark:3.5.1
+    image: apache/spark:3.5.1
     container_name: mall-spark-etl
     profiles:
       - etl
@@ -109,13 +107,13 @@ services:
       - kafka
       - spark-master
     environment:
-      - ETL_DT=
+      - ETL_DT=20260530
     volumes:
       - ./spark/apps:/opt/spark-apps
       - ./spark/data:/opt/spark-data
     entrypoint: >
       /bin/bash -lc "
-      /opt/bitnami/spark/bin/spark-submit
+      /opt/spark/bin/spark-submit
       --master spark://spark-master:7077
       --deploy-mode client
       --packages org.apache.spark:spark-sql-kafka-0-10_2.12:3.5.1
@@ -130,7 +128,7 @@ services:
     restart: "no"
 
   spark-dwh:
-    image: bitnami/spark:3.5.1
+    image: apache/spark:3.5.1
     container_name: mall-spark-dwh
     profiles:
       - dwh
@@ -138,7 +136,7 @@ services:
       - mysql
       - spark-master
     environment:
-      - DWH_DT=
+      - DWH_DT=20260530
       - MYSQL_DWH_URL=jdbc:mysql://mysql:3306/mall_dwh?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false
       - MYSQL_USER=root
       - MYSQL_PASSWORD=root
@@ -147,7 +145,7 @@ services:
       - ./spark/data:/opt/spark-data
     entrypoint: >
       /bin/bash -lc "
-      /opt/bitnami/spark/bin/spark-submit
+      /opt/spark/bin/spark-submit
       --master spark://spark-master:7077
       --deploy-mode client
       --packages mysql:mysql-connector-j:8.3.0
